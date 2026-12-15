@@ -1,7 +1,9 @@
 """Multimodal Gemini service for reading PDF and image invoices into structured JSON."""
 
 from io import BytesIO
+import logging
 from pathlib import Path
+import time
 from typing import Tuple
 
 from google import genai
@@ -40,6 +42,8 @@ MIME_MAP = {
     ".jpeg": "image/jpeg",
     ".png": "image/png",
 }
+
+logger = logging.getLogger("ai_invoice_reader.gemini")
 
 
 class FileValidationError(Exception):
@@ -125,30 +129,43 @@ class GeminiService:
         return self._client
 
     def extract_invoice_raw_json(self, file_bytes: bytes, mime_type: str, schema_cls) -> str:
-        """Send invoice bytes to Gemini and return raw JSON text."""
+        """Send invoice bytes to Gemini with retry backoff on transient 429/5xx errors."""
         client = self._get_client()
         file_part = types.Part.from_bytes(data=file_bytes, mime_type=mime_type)
 
-        try:
-            response = client.models.generate_content(
-                model=self.settings.GEMINI_MODEL,
-                contents=[EXTRACTION_PROMPT, file_part],
-                config=types.GenerateContentConfig(
-                    temperature=0.0,
-                    response_mime_type="application/json",
-                    response_schema=schema_cls,
-                ),
-            )
-        except genai_errors.APIError as exc:
-            code = getattr(exc, "code", None)
-            msg = str(exc).lower()
-            if code in (401, 403) or "api key" in msg:
-                raise GeminiServiceError("Invalid or unauthorized Gemini API key.", status_code=401) from exc
-            if code == 429 or "quota" in msg or "rate" in msg:
-                raise GeminiServiceError("Gemini API rate limit or quota exceeded.", status_code=429) from exc
-            raise GeminiServiceError("Gemini API returned an error during extraction.", status_code=502) from exc
-        except Exception as exc:
-            raise GeminiServiceError("Failed to communicate with Gemini API.", status_code=502) from exc
+        max_attempts = 4
+        response = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                response = client.models.generate_content(
+                    model=self.settings.GEMINI_MODEL,
+                    contents=[EXTRACTION_PROMPT, file_part],
+                    config=types.GenerateContentConfig(
+                        temperature=0.0,
+                        response_mime_type="application/json",
+                        response_schema=schema_cls,
+                    ),
+                )
+                break
+            except genai_errors.APIError as exc:
+                code = getattr(exc, "code", None)
+                msg = str(exc).lower()
+                logger.warning("Gemini APIError (attempt %d/%d, code=%s): %s", attempt, max_attempts, code, exc)
+                if code in (401, 403) or "api key" in msg:
+                    raise GeminiServiceError("Invalid or unauthorized Gemini API key.", status_code=401) from exc
+                is_transient = code in (429, 500, 502, 503, 504) or "quota" in msg or "rate" in msg
+                if is_transient and attempt < max_attempts:
+                    time.sleep(2.0 * attempt)
+                    continue
+                if code == 429 or "quota" in msg or "rate" in msg:
+                    raise GeminiServiceError("Gemini API rate limit or quota exceeded.", status_code=429) from exc
+                raise GeminiServiceError("Gemini API returned an error during extraction.", status_code=502) from exc
+            except Exception as exc:
+                logger.warning("Unexpected Gemini error (attempt %d/%d): %s", attempt, max_attempts, exc)
+                if attempt < max_attempts:
+                    time.sleep(2.0 * attempt)
+                    continue
+                raise GeminiServiceError("Failed to communicate with Gemini API.", status_code=502) from exc
 
         raw_text = (getattr(response, "text", None) or "").strip()
         if not raw_text:
