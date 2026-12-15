@@ -6,46 +6,54 @@
     <title>AI Invoice Reader — Extraction &amp; Validation Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+      :root {
+        --coastal-teal: #004d4d;
+        --coastal-aqua: #20C9C3;
+        --coastal-sand: #dfaf34;
+        --coastal-orange: #cc5500;
+        --coastal-coral: #B94E2F;
+      }
       body {
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background-color: #faf7f2;
       }
     </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
-    <!-- Top Navbar -->
-    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+  <body class="text-slate-900 min-h-screen antialiased">
+    <!-- Top Coastal Teal Navbar -->
+    <header class="sticky top-0 z-30 border-b border-[#003b3b] bg-[#004d4d] text-white shadow-sm">
       <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
         <div class="flex items-center gap-3">
-          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20C9C3] text-[#003838] shadow-sm">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
           </div>
           <div>
-            <h1 class="text-base font-semibold tracking-tight text-slate-900">AI Invoice Reader</h1>
-            <p class="text-xs text-slate-500">Gemini Extraction · Deterministic Python Validation · SQLite</p>
+            <h1 class="text-base font-bold tracking-tight text-white">AI Invoice Reader</h1>
+            <p class="text-xs text-[#a8e6e3]">Gemini Extraction · Deterministic Validation · SQLite</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2.5">
-          <span id="health-badge" class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-            <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+          <span id="health-badge" class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#20C9C3]/40 bg-[#003b3b] px-3 py-1 text-xs font-medium text-[#b8f3f0]">
+            <span class="h-2 w-2 rounded-full bg-[#dfaf34]"></span>
             Checking API...
           </span>
 
           <a
             href="/docs"
             target="_blank"
-            class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+            class="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition"
           >
             Swagger API
           </a>
 
           <a
             href="/export/excel"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-[#dfaf34] px-3.5 py-1.5 text-xs font-bold text-[#2c1e00] shadow-sm hover:bg-[#cfa028] transition"
           >
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
             Export Excel
@@ -55,49 +63,64 @@
     </header>
 
     <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-      <!-- KPI Summary Cards -->
+      <!-- KPI Summary Cards (Each with its own coastal accent) -->
       <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p class="text-xs font-medium text-slate-500">Total Invoices</p>
-          <p id="stat-total" class="mt-1 text-2xl font-bold text-slate-900">0</p>
+        <div class="rounded-2xl border border-[#dce6e6] border-t-4 border-t-[#004d4d] bg-white p-4 shadow-xs">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-[#004d4d]">Total Invoices</p>
+            <span class="h-2.5 w-2.5 rounded-full bg-[#004d4d]"></span>
+          </div>
+          <p id="stat-total" class="mt-2 text-2xl font-bold text-slate-900">0</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p class="text-xs font-medium text-emerald-600">Approved</p>
-          <p id="stat-approved" class="mt-1 text-2xl font-bold text-emerald-700">0</p>
+
+        <div class="rounded-2xl border border-[#d6f2f0] border-t-4 border-t-[#20C9C3] bg-white p-4 shadow-xs">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-[#007a76]">Approved</p>
+            <span class="h-2.5 w-2.5 rounded-full bg-[#20C9C3]"></span>
+          </div>
+          <p id="stat-approved" class="mt-2 text-2xl font-bold text-[#004d4d]">0</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p class="text-xs font-medium text-amber-600">Needs Review</p>
-          <p id="stat-review" class="mt-1 text-2xl font-bold text-amber-700">0</p>
+
+        <div class="rounded-2xl border border-[#f5e7bf] border-t-4 border-t-[#dfaf34] bg-white p-4 shadow-xs">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-[#9a7108]">Needs Review</p>
+            <span class="h-2.5 w-2.5 rounded-full bg-[#dfaf34]"></span>
+          </div>
+          <p id="stat-review" class="mt-2 text-2xl font-bold text-[#9a7108]">0</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p class="text-xs font-medium text-slate-500">Approved Value</p>
-          <p id="stat-value" class="mt-1 text-2xl font-bold text-slate-900">₹0.00</p>
+
+        <div class="rounded-2xl border border-[#f5ddd3] border-t-4 border-t-[#cc5500] bg-white p-4 shadow-xs">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-[#cc5500]">Approved Value</p>
+            <span class="h-2.5 w-2.5 rounded-full bg-[#cc5500]"></span>
+          </div>
+          <p id="stat-value" class="mt-2 text-2xl font-bold text-[#B94E2F]">₹0.00</p>
         </div>
       </section>
 
       <!-- Analytics Breakdown Strip -->
       <section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div class="lg:col-span-5 rounded-2xl border border-[#e6dfd3] bg-white p-5 shadow-xs">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-slate-800">Validation Pass Rate</span>
-            <span id="pass-rate-label" class="font-semibold text-indigo-600">0% Approved</span>
+            <span class="font-semibold text-[#004d4d]">Validation Pass Rate</span>
+            <span id="pass-rate-label" class="rounded-full bg-[#20C9C3]/15 px-2.5 py-0.5 font-semibold text-[#004d4d]">0% Approved</span>
           </div>
-          <div class="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
-            <div id="pass-bar-approved" class="bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
-            <div id="pass-bar-review" class="bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+          <div class="mt-3.5 flex h-3.5 w-full overflow-hidden rounded-full bg-[#f1ece4]">
+            <div id="pass-bar-approved" class="bg-[#20C9C3] transition-all duration-300" style="width: 0%"></div>
+            <div id="pass-bar-review" class="bg-[#dfaf34] transition-all duration-300" style="width: 0%"></div>
           </div>
-          <div class="mt-2.5 flex items-center gap-4 text-[11px] text-slate-500">
-            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Approved</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-400"></span> Needs Review</span>
+          <div class="mt-3 flex items-center gap-5 text-[11px] font-medium text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#20C9C3]"></span> Approved</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#dfaf34]"></span> Needs Review</span>
           </div>
         </div>
 
-        <div class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div class="flex items-center justify-between text-xs mb-2.5">
-            <span class="font-semibold text-slate-800">Top Vendors by Total Value</span>
+        <div class="lg:col-span-7 rounded-2xl border border-[#e6dfd3] bg-white p-5 shadow-xs">
+          <div class="flex items-center justify-between text-xs mb-3">
+            <span class="font-semibold text-[#004d4d]">Top Vendors by Total Value</span>
             <span class="text-[11px] text-slate-400">Across stored invoices</span>
           </div>
-          <div id="vendor-bars" class="space-y-2 text-xs text-slate-400">
+          <div id="vendor-bars" class="space-y-2.5 text-xs text-slate-400">
             <span>Upload invoices to see vendor spend distribution.</span>
           </div>
         </div>
@@ -107,22 +130,25 @@
       <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <!-- Upload Card -->
         <div class="lg:col-span-4 space-y-4">
-          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <h2 class="text-sm font-semibold text-slate-900">Upload Invoices</h2>
-            <p class="mt-0.5 text-xs text-slate-500">
+          <div class="rounded-2xl border border-[#e6dfd3] bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-[#004d4d]">Upload Invoices</h2>
+              <span class="rounded-md bg-[#20C9C3]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#004d4d]">Batch Ready</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-500">
               Select one or multiple PDF, JPG, JPEG, or PNG files (English &amp; Hindi supported).
             </p>
 
             <div
               id="dropzone"
-              class="mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 text-center transition hover:border-indigo-400 cursor-pointer"
+              class="mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#20C9C3]/60 bg-[#f2fbfa] p-6 text-center transition hover:border-[#004d4d] hover:bg-[#e7f8f7] cursor-pointer"
             >
-              <div class="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+              <div class="flex h-12 w-12 items-center justify-center rounded-full bg-[#004d4d] text-[#20C9C3] shadow-xs">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
               </div>
-              <p class="mt-2.5 text-sm font-medium text-slate-700">Drag &amp; drop invoices here</p>
+              <p class="mt-3 text-sm font-semibold text-[#004d4d]">Drag &amp; drop invoices here</p>
               <p class="mt-0.5 text-xs text-slate-500">or click to browse files (up to 15 MB each)</p>
               <input
                 id="file-input"
@@ -135,27 +161,27 @@
 
             <!-- Selected Files Queue -->
             <div id="selected-files-box" class="mt-4 hidden space-y-2">
-              <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+              <div class="flex items-center justify-between text-xs font-semibold text-[#004d4d]">
                 <span id="selected-count">0 files selected</span>
-                <button id="clear-files-btn" type="button" class="text-slate-400 hover:text-slate-600">
+                <button id="clear-files-btn" type="button" class="text-[#B94E2F] hover:underline cursor-pointer">
                   Clear
                 </button>
               </div>
-              <ul id="selected-files-list" class="max-h-36 space-y-1 overflow-y-auto text-xs text-slate-600"></ul>
+              <ul id="selected-files-list" class="max-h-36 space-y-1 overflow-y-auto text-xs text-slate-700"></ul>
             </div>
 
             <button
               id="upload-btn"
               type="button"
               disabled
-              class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 transition"
+              class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#cc5500] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#B94E2F] disabled:cursor-not-allowed disabled:opacity-50 transition cursor-pointer"
             >
               <span id="upload-btn-text">Extract &amp; Validate Invoices</span>
             </button>
 
             <!-- Batch Results -->
             <div id="batch-results" class="mt-4 hidden space-y-2">
-              <p class="text-xs font-semibold text-slate-700">Latest Upload Results</p>
+              <p class="text-xs font-bold text-[#004d4d]">Latest Upload Results</p>
               <div id="batch-results-list" class="max-h-72 space-y-2 overflow-y-auto"></div>
             </div>
           </div>
@@ -163,16 +189,16 @@
 
         <!-- Stored Invoices Table -->
         <div class="lg:col-span-8">
-          <div class="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
-            <div class="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div class="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
-                <button data-filter="all" class="filter-tab rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-2xs">
+          <div class="rounded-2xl border border-[#e6dfd3] bg-white shadow-xs overflow-hidden">
+            <div class="flex flex-col gap-3 border-b border-[#ece6dc] bg-[#fdfcfa] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-center gap-1.5 rounded-xl bg-[#f1ece4] p-1">
+                <button data-filter="all" class="filter-tab rounded-lg bg-[#004d4d] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs cursor-pointer">
                   All
                 </button>
-                <button data-filter="approved" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900">
+                <button data-filter="approved" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-[#004d4d] cursor-pointer">
                   Approved
                 </button>
-                <button data-filter="review" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900">
+                <button data-filter="review" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-[#004d4d] cursor-pointer">
                   Needs Review
                 </button>
               </div>
@@ -182,13 +208,13 @@
                   id="search-input"
                   type="text"
                   placeholder="Search vendor, invoice #, GSTIN..."
-                  class="w-full sm:w-60 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                  class="w-full sm:w-60 rounded-xl border border-[#dfd7ca] bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#20C9C3] focus:outline-none"
                 />
                 <button
                   id="refresh-btn"
                   type="button"
                   title="Refresh list"
-                  class="rounded-xl border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                  class="rounded-xl border border-[#dfd7ca] bg-white p-1.5 text-[#004d4d] hover:bg-[#f2fbfa] cursor-pointer"
                 >
                   <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -199,7 +225,7 @@
 
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <thead class="border-b border-[#dce6e6] bg-[#f0f7f7] text-[11px] font-bold uppercase tracking-wider text-[#004d4d]">
                   <tr>
                     <th class="px-4 py-3">Vendor</th>
                     <th class="px-4 py-3">Invoice #</th>
@@ -210,7 +236,7 @@
                     <th class="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody id="invoices-tbody" class="divide-y divide-slate-100">
+                <tbody id="invoices-tbody" class="divide-y divide-[#f2ede4]">
                   <tr>
                     <td colspan="7" class="px-4 py-10 text-center text-slate-400">
                       Loading stored invoices...
@@ -225,12 +251,12 @@
     </main>
 
     <!-- Wide Side-by-Side Invoice Review & Edit Modal -->
-    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
-      <div class="flex w-full max-w-6xl max-h-[90vh] flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 shrink-0">
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#002929]/60 p-4 backdrop-blur-[2px]">
+      <div class="flex w-full max-w-6xl max-h-[90vh] flex-col rounded-2xl border border-[#dce6e6] bg-white shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between border-b border-[#ece6dc] bg-[#faf7f2] px-5 py-3.5 shrink-0">
           <div class="flex items-center gap-3 min-w-0">
             <div class="min-w-0">
-              <h3 id="modal-title" class="text-sm font-semibold text-slate-900 truncate">Invoice Details</h3>
+              <h3 id="modal-title" class="text-sm font-bold text-[#004d4d] truncate">Invoice Details</h3>
               <p id="modal-subtitle" class="text-xs text-slate-500"></p>
             </div>
             <span id="modal-status-badge"></span>
@@ -240,11 +266,11 @@
             <button
               id="toggle-edit-btn"
               type="button"
-              class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
+              class="rounded-xl border border-[#20C9C3]/60 bg-[#e7f8f7] px-3 py-1.5 text-xs font-semibold text-[#004d4d] hover:bg-[#d3f3f1] transition cursor-pointer"
             >
               Edit &amp; Re-Validate
             </button>
-            <button id="close-modal-btn" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+            <button id="close-modal-btn" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 cursor-pointer">
               <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -254,12 +280,12 @@
 
         <div class="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-12 overflow-hidden">
           <!-- Left: Original File Preview -->
-          <div id="modal-preview-pane" class="lg:col-span-6 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-100 flex items-center justify-center p-3 overflow-auto min-h-[260px]">
+          <div id="modal-preview-pane" class="lg:col-span-6 border-b lg:border-b-0 lg:border-r border-[#ece6dc] bg-[#f4f1ea] flex items-center justify-center p-3 overflow-auto min-h-[260px]">
             <span class="text-xs text-slate-400">Loading document preview...</span>
           </div>
 
           <!-- Right: Details / Inline Edit Form -->
-          <div id="modal-body" class="lg:col-span-6 overflow-y-auto p-5 space-y-4 text-xs"></div>
+          <div id="modal-body" class="lg:col-span-6 overflow-y-auto p-5 space-y-4 text-xs bg-white"></div>
         </div>
       </div>
     </div>
@@ -309,12 +335,12 @@
           const res = await fetch('/health');
           const data = await res.json();
           if (data.status === 'healthy') {
-            badge.className = 'hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700';
-            badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-500"></span> ${escapeHtml(data.model || 'Gemini Ready')}`;
+            badge.className = 'hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#20C9C3]/50 bg-[#003b3b] px-3 py-1 text-xs font-medium text-[#b8f3f0]';
+            badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-[#20C9C3]"></span> ${escapeHtml(data.model || 'Gemini Ready')}`;
           }
         } catch {
-          badge.className = 'hidden sm:inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700';
-          badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-red-500"></span> API Offline';
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#cc5500] bg-[#B94E2F]/30 px-3 py-1 text-xs font-medium text-white';
+          badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-[#cc5500]"></span> API Offline';
         }
       }
 
@@ -328,7 +354,7 @@
         uploadBtn.disabled = false;
         selectedCount.textContent = `${state.selectedFiles.length} file${state.selectedFiles.length > 1 ? 's' : ''} selected`;
         selectedFilesList.innerHTML = state.selectedFiles
-          .map((f) => `<li class="flex items-center justify-between rounded-lg bg-slate-100 px-2.5 py-1.5"><span class="truncate font-medium">${escapeHtml(f.name)}</span><span class="ml-2 shrink-0 text-slate-400">${(f.size / 1024).toFixed(1)} KB</span></li>`)
+          .map((f) => `<li class="flex items-center justify-between rounded-lg bg-[#faf7f2] border border-[#ece6dc] px-2.5 py-1.5"><span class="truncate font-medium">${escapeHtml(f.name)}</span><span class="ml-2 shrink-0 text-slate-400">${(f.size / 1024).toFixed(1)} KB</span></li>`)
           .join('');
       }
 
@@ -340,14 +366,14 @@
       dropzone.addEventListener('click', () => fileInput.click());
       dropzone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropzone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+        dropzone.classList.add('border-[#004d4d]', 'bg-[#dcf7f5]');
       });
       dropzone.addEventListener('dragleave', () => {
-        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        dropzone.classList.remove('border-[#004d4d]', 'bg-[#dcf7f5]');
       });
       dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        dropzone.classList.remove('border-[#004d4d]', 'bg-[#dcf7f5]');
         setSelectedFiles(e.dataTransfer.files);
       });
       fileInput.addEventListener('change', (e) => setSelectedFiles(e.target.files));
@@ -386,22 +412,22 @@
         batchResultsList.innerHTML = results
           .map((r) => {
             if (!r.success) {
-              return `<div class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+              return `<div class="rounded-xl border border-[#B94E2F]/40 bg-[#B94E2F]/10 p-3 text-xs text-[#7c2d17]">
                 <p class="font-semibold truncate">${escapeHtml(r.filename)}</p>
                 <p class="mt-0.5">${escapeHtml(r.error)}</p>
               </div>`;
             }
             const isApproved = r.status === 'Approved';
             const badge = isApproved
-              ? '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Approved</span>'
-              : '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Needs Review</span>';
-            const dupNote = r.is_duplicate ? '<span class="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-700">Duplicate</span>' : '';
+              ? '<span class="rounded-full bg-[#20C9C3]/20 px-2 py-0.5 text-[11px] font-semibold text-[#004d4d]">Approved</span>'
+              : '<span class="rounded-full bg-[#dfaf34]/25 px-2 py-0.5 text-[11px] font-semibold text-[#7a5800]">Needs Review</span>';
+            const dupNote = r.is_duplicate ? '<span class="ml-1 rounded-full bg-[#cc5500]/15 px-2 py-0.5 text-[10px] font-semibold text-[#cc5500]">Duplicate</span>' : '';
             const errorsHtml = (r.validation_errors || []).length
-              ? `<ul class="mt-1.5 list-disc pl-4 space-y-0.5 text-[11px] text-amber-900">${r.validation_errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`
+              ? `<ul class="mt-1.5 list-disc pl-4 space-y-0.5 text-[11px] text-[#7a5800]">${r.validation_errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`
               : '';
-            return `<div class="rounded-xl border ${isApproved ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/50'} p-3 text-xs">
+            return `<div class="rounded-xl border ${isApproved ? 'border-[#20C9C3]/40 bg-[#f2fbfa]' : 'border-[#dfaf34]/50 bg-[#fdf8e8]'} p-3 text-xs">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold text-slate-800 truncate">${escapeHtml(r.filename)}</span>
+                <span class="font-semibold text-[#004d4d] truncate">${escapeHtml(r.filename)}</span>
                 <div class="shrink-0">${badge}${dupNote}</div>
               </div>
               <p class="mt-1 text-[11px] text-slate-600">${escapeHtml(r.invoice?.vendor_name || 'Unknown Vendor')} · ${escapeHtml(r.invoice?.invoice_number || 'No #')} · ${formatMoney(r.invoice?.total_amount)}</p>
@@ -425,7 +451,7 @@
           state.filteredInvoices = filteredRes ? await filteredRes.json() : state.allInvoices;
           renderTable();
         } catch {
-          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-red-500">Failed to load invoices from backend.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-[#B94E2F]">Failed to load invoices from backend.</td></tr>';
         }
       }
 
@@ -446,7 +472,8 @@
         document.getElementById('pass-bar-approved').style.width = `${approvedPct}%`;
         document.getElementById('pass-bar-review').style.width = `${reviewPct}%`;
 
-        // Top 3 Vendors by total spend
+        // Top 3 Vendors by total spend using alternating coastal bar colors
+        const barColors = ['#004d4d', '#20C9C3', '#cc5500'];
         const vendorTotals = {};
         all.forEach((inv) => {
           const name = inv.vendor_name || 'Unknown Vendor';
@@ -462,15 +489,16 @@
           vendorBars.innerHTML = '<span class="text-slate-400">Upload invoices to see vendor spend distribution.</span>';
         } else {
           vendorBars.innerHTML = sorted
-            .map(([name, val]) => {
+            .map(([name, val], idx) => {
               const pct = Math.max(4, Math.round((val / maxSpend) * 100));
+              const barColor = barColors[idx % barColors.length];
               return `<div>
-                <div class="flex justify-between text-[11px] mb-0.5">
+                <div class="flex justify-between text-[11px] mb-1">
                   <span class="font-medium text-slate-700 truncate max-w-[65%]">${escapeHtml(name)}</span>
-                  <span class="font-semibold text-slate-800">${formatMoney(val)}</span>
+                  <span class="font-bold text-[#004d4d]">${formatMoney(val)}</span>
                 </div>
-                <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                  <div class="h-full rounded-full bg-indigo-500" style="width: ${pct}%"></div>
+                <div class="h-2.5 w-full rounded-full bg-[#f1ece4] overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${barColor};"></div>
                 </div>
               </div>`;
             })
@@ -498,19 +526,19 @@
           .map((inv) => {
             const isApproved = inv.status === 'Approved';
             const statusPill = isApproved
-              ? '<span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Approved</span>'
-              : '<span class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Needs Review</span>';
+              ? '<span class="inline-flex rounded-full border border-[#20C9C3]/40 bg-[#20C9C3]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#004d4d]">Approved</span>'
+              : '<span class="inline-flex rounded-full border border-[#dfaf34]/50 bg-[#dfaf34]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#7a5800]">Needs Review</span>';
 
-            return `<tr class="hover:bg-slate-50/80 transition">
-              <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(inv.vendor_name || '—')}</td>
+            return `<tr class="hover:bg-[#f6fbfb] transition">
+              <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(inv.vendor_name || '—')}</td>
               <td class="px-4 py-3 text-slate-600 font-mono">${escapeHtml(inv.invoice_number || '—')}</td>
               <td class="px-4 py-3 text-slate-600">${escapeHtml(inv.invoice_date || '—')}</td>
               <td class="px-4 py-3 text-slate-500 font-mono">${escapeHtml(inv.gstin || '—')}</td>
-              <td class="px-4 py-3 text-right font-semibold text-slate-900">${formatMoney(inv.total_amount)}</td>
+              <td class="px-4 py-3 text-right font-bold text-[#004d4d]">${formatMoney(inv.total_amount)}</td>
               <td class="px-4 py-3">${statusPill}</td>
-              <td class="px-4 py-3 text-right space-x-2">
-                <button onclick="openDetail(${inv.id})" class="font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer">Review</button>
-                <button onclick="deleteInv(${inv.id})" class="font-medium text-red-500 hover:text-red-700 cursor-pointer">Delete</button>
+              <td class="px-4 py-3 text-right space-x-2.5">
+                <button onclick="openDetail(${inv.id})" class="font-semibold text-[#004d4d] hover:text-[#20C9C3] cursor-pointer">Review</button>
+                <button onclick="deleteInv(${inv.id})" class="font-semibold text-[#B94E2F] hover:text-[#cc5500] cursor-pointer">Delete</button>
               </td>
             </tr>`;
           })
@@ -526,9 +554,9 @@
         const fileUrl = `/invoices/${inv.id}/file?t=${Date.now()}`;
         const ext = (inv.file_path || '').toLowerCase();
         if (ext.endsWith('.pdf')) {
-          pane.innerHTML = `<iframe src="${fileUrl}" class="h-full min-h-[420px] w-full rounded-lg border border-slate-200 bg-white"></iframe>`;
+          pane.innerHTML = `<iframe src="${fileUrl}" class="h-full min-h-[420px] w-full rounded-xl border border-[#dce6e6] bg-white"></iframe>`;
         } else {
-          pane.innerHTML = `<img src="${fileUrl}" alt="Invoice Preview" class="max-h-[70vh] w-auto rounded-lg border border-slate-200 shadow-sm object-contain" />`;
+          pane.innerHTML = `<img src="${fileUrl}" alt="Invoice Preview" class="max-h-[70vh] w-auto rounded-xl border border-[#dce6e6] shadow-sm object-contain" />`;
         }
       }
 
@@ -540,17 +568,17 @@
         document.getElementById('modal-subtitle').textContent = `Stored ID #${inv.id} · Created ${(inv.created_at || '').slice(0, 19).replace('T', ' ')}`;
         document.getElementById('modal-status-badge').innerHTML =
           inv.status === 'Approved'
-            ? '<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Approved</span>'
-            : '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Needs Review</span>';
+            ? '<span class="rounded-full border border-[#20C9C3]/40 bg-[#20C9C3]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#004d4d]">Approved</span>'
+            : '<span class="rounded-full border border-[#dfaf34]/50 bg-[#dfaf34]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#7a5800]">Needs Review</span>';
 
         toggleEditBtn.textContent = state.editMode ? 'Cancel Edit' : 'Edit & Re-Validate';
 
         const errorsBox = (inv.validation_errors || []).length
-          ? `<div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
-              <p class="font-semibold text-amber-900 mb-1">Validation Issues (${inv.validation_errors.length})</p>
-              <ul class="list-disc pl-4 space-y-1 text-amber-800">${inv.validation_errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>
+          ? `<div class="rounded-xl border border-[#dfaf34]/60 bg-[#fdf8e8] p-3.5">
+              <p class="font-bold text-[#7a5800] mb-1">Validation Issues (${inv.validation_errors.length})</p>
+              <ul class="list-disc pl-4 space-y-1 text-[#7a5800]">${inv.validation_errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>
             </div>`
-          : `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-800 font-medium">All deterministic validation checks passed.</div>`;
+          : `<div class="rounded-xl border border-[#20C9C3]/50 bg-[#e7f8f7] p-3 text-[#004d4d] font-semibold">All deterministic validation checks passed.</div>`;
 
         const modalBody = document.getElementById('modal-body');
 
@@ -558,39 +586,39 @@
           modalBody.innerHTML = `
             ${errorsBox}
             <form id="edit-invoice-form" class="space-y-3">
-              <div id="edit-error-banner" class="hidden rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-700"></div>
+              <div id="edit-error-banner" class="hidden rounded-lg border border-[#B94E2F]/40 bg-[#B94E2F]/10 p-2.5 text-[#7c2d17]"></div>
               <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Vendor Name</label>
-                  <input name="vendor_name" value="${escapeHtml(inv.vendor_name || '')}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+                  <label class="block text-[11px] font-semibold text-[#004d4d] mb-1">Vendor Name</label>
+                  <input name="vendor_name" value="${escapeHtml(inv.vendor_name || '')}" class="w-full rounded-lg border border-[#d6cfc2] px-2.5 py-1.5 text-xs focus:border-[#20C9C3] focus:outline-none" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Invoice Number</label>
-                  <input name="invoice_number" value="${escapeHtml(inv.invoice_number || '')}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono focus:border-indigo-500 focus:outline-none" />
+                  <label class="block text-[11px] font-semibold text-[#004d4d] mb-1">Invoice Number</label>
+                  <input name="invoice_number" value="${escapeHtml(inv.invoice_number || '')}" class="w-full rounded-lg border border-[#d6cfc2] px-2.5 py-1.5 text-xs font-mono focus:border-[#20C9C3] focus:outline-none" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Invoice Date (YYYY-MM-DD)</label>
-                  <input name="invoice_date" value="${escapeHtml(inv.invoice_date || '')}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+                  <label class="block text-[11px] font-semibold text-[#004d4d] mb-1">Invoice Date (YYYY-MM-DD)</label>
+                  <input name="invoice_date" value="${escapeHtml(inv.invoice_date || '')}" class="w-full rounded-lg border border-[#d6cfc2] px-2.5 py-1.5 text-xs focus:border-[#20C9C3] focus:outline-none" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">GSTIN (15 characters)</label>
-                  <input name="gstin" value="${escapeHtml(inv.gstin || '')}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono uppercase focus:border-indigo-500 focus:outline-none" />
+                  <label class="block text-[11px] font-semibold text-[#004d4d] mb-1">GSTIN (15 characters)</label>
+                  <input name="gstin" value="${escapeHtml(inv.gstin || '')}" class="w-full rounded-lg border border-[#d6cfc2] px-2.5 py-1.5 text-xs font-mono uppercase focus:border-[#20C9C3] focus:outline-none" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Subtotal</label>
-                  <input type="number" step="0.01" name="subtotal" value="${inv.subtotal ?? ''}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+                  <label class="block text-[11px] font-semibold text-[#004d4d] mb-1">Subtotal</label>
+                  <input type="number" step="0.01" name="subtotal" value="${inv.subtotal ?? ''}" class="w-full rounded-lg border border-[#d6cfc2] px-2.5 py-1.5 text-xs focus:border-[#20C9C3] focus:outline-none" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">GST Amount</label>
-                  <input type="number" step="0.01" name="gst_amount" value="${inv.gst_amount ?? ''}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+                  <label class="block text-[11px] font-semibold text-[#004d4d] mb-1">GST Amount</label>
+                  <input type="number" step="0.01" name="gst_amount" value="${inv.gst_amount ?? ''}" class="w-full rounded-lg border border-[#d6cfc2] px-2.5 py-1.5 text-xs focus:border-[#20C9C3] focus:outline-none" />
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Total Amount</label>
-                  <input type="number" step="0.01" name="total_amount" value="${inv.total_amount ?? ''}" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold focus:border-indigo-500 focus:outline-none" />
+                  <label class="block text-[11px] font-semibold text-[#004d4d] mb-1">Total Amount</label>
+                  <input type="number" step="0.01" name="total_amount" value="${inv.total_amount ?? ''}" class="w-full rounded-lg border border-[#d6cfc2] px-2.5 py-1.5 text-xs font-bold focus:border-[#20C9C3] focus:outline-none" />
                 </div>
               </div>
               <div class="flex justify-end gap-2 pt-2">
-                <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer">
+                <button type="submit" class="rounded-xl bg-[#cc5500] px-4 py-2 text-xs font-bold text-white hover:bg-[#B94E2F] transition cursor-pointer">
                   Save &amp; Re-Validate
                 </button>
               </div>
@@ -634,11 +662,11 @@
         const itemsRows = (inv.items || []).length
           ? inv.items
               .map(
-                (it) => `<tr class="border-t border-slate-100">
+                (it) => `<tr class="border-t border-[#f2ede4]">
                   <td class="py-2 pr-3 font-medium text-slate-800">${escapeHtml(it.item_name || '—')}</td>
                   <td class="py-2 px-2 text-right text-slate-600">${it.quantity ?? '—'}</td>
                   <td class="py-2 px-2 text-right text-slate-600">${formatMoney(it.unit_price)}</td>
-                  <td class="py-2 pl-2 text-right font-medium text-slate-900">${formatMoney(it.item_amount)}</td>
+                  <td class="py-2 pl-2 text-right font-semibold text-[#004d4d]">${formatMoney(it.item_amount)}</td>
                 </tr>`
               )
               .join('')
@@ -646,20 +674,20 @@
 
         modalBody.innerHTML = `
           ${errorsBox}
-          <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
-            <div><span class="text-slate-400 block">Vendor</span><span class="font-semibold">${escapeHtml(inv.vendor_name || '—')}</span></div>
-            <div><span class="text-slate-400 block">Invoice #</span><span class="font-mono font-semibold">${escapeHtml(inv.invoice_number || '—')}</span></div>
-            <div><span class="text-slate-400 block">Invoice Date</span><span class="font-semibold">${escapeHtml(inv.invoice_date || '—')}</span></div>
-            <div><span class="text-slate-400 block">GSTIN</span><span class="font-mono font-semibold">${escapeHtml(inv.gstin || '—')}</span></div>
-            <div><span class="text-slate-400 block">Subtotal</span><span class="font-semibold">${formatMoney(inv.subtotal)}</span></div>
-            <div><span class="text-slate-400 block">GST Amount</span><span class="font-semibold">${formatMoney(inv.gst_amount)}</span></div>
-            <div class="col-span-2 sm:col-span-3 border-t border-slate-200 pt-2 flex justify-between items-center">
-              <span class="text-slate-500 font-medium">Grand Total</span>
-              <span class="text-sm font-bold text-slate-900">${formatMoney(inv.total_amount)}</span>
+          <div class="grid grid-cols-2 gap-3 rounded-xl border border-[#ece6dc] bg-[#faf7f2] p-4 sm:grid-cols-3">
+            <div><span class="text-slate-400 block">Vendor</span><span class="font-semibold text-slate-900">${escapeHtml(inv.vendor_name || '—')}</span></div>
+            <div><span class="text-slate-400 block">Invoice #</span><span class="font-mono font-semibold text-slate-900">${escapeHtml(inv.invoice_number || '—')}</span></div>
+            <div><span class="text-slate-400 block">Invoice Date</span><span class="font-semibold text-slate-900">${escapeHtml(inv.invoice_date || '—')}</span></div>
+            <div><span class="text-slate-400 block">GSTIN</span><span class="font-mono font-semibold text-slate-900">${escapeHtml(inv.gstin || '—')}</span></div>
+            <div><span class="text-slate-400 block">Subtotal</span><span class="font-semibold text-slate-900">${formatMoney(inv.subtotal)}</span></div>
+            <div><span class="text-slate-400 block">GST Amount</span><span class="font-semibold text-slate-900">${formatMoney(inv.gst_amount)}</span></div>
+            <div class="col-span-2 sm:col-span-3 border-t border-[#e6dfd3] pt-2.5 flex justify-between items-center">
+              <span class="text-[#004d4d] font-semibold">Grand Total</span>
+              <span class="text-sm font-bold text-[#cc5500]">${formatMoney(inv.total_amount)}</span>
             </div>
           </div>
           <div>
-            <p class="font-semibold text-slate-800 mb-2">Line Items</p>
+            <p class="font-bold text-[#004d4d] mb-2">Line Items</p>
             <table class="w-full text-left">
               <thead class="text-[11px] uppercase text-slate-400">
                 <tr><th class="pb-1">Description</th><th class="pb-1 text-right">Qty</th><th class="pb-1 text-right">Unit Price</th><th class="pb-1 text-right">Amount</th></tr>
@@ -705,9 +733,9 @@
       document.querySelectorAll('.filter-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.filter-tab').forEach((b) => {
-            b.className = 'filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900';
+            b.className = 'filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-[#004d4d] cursor-pointer';
           });
-          btn.className = 'filter-tab rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-2xs';
+          btn.className = 'filter-tab rounded-lg bg-[#004d4d] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs cursor-pointer';
           state.activeFilter = btn.dataset.filter;
           loadInvoices();
         });
