@@ -1,11 +1,12 @@
-"""Pydantic schemas for AI invoice extraction, validation, and API responses."""
+"""Pydantic schemas for AI invoice extraction, normalization, validation, and API responses."""
 
-from typing import List, Optional
+from decimal import Decimal
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
 class ExtractedItem(BaseModel):
-    """Single line item extracted from an invoice."""
+    """Single line item extracted by Gemini."""
 
     item_name: Optional[str] = Field(default=None, description="Item name or description.")
     quantity: Optional[float] = Field(default=None, description="Quantity purchased.")
@@ -32,10 +33,52 @@ class ExtractedInvoice(BaseModel):
     items: List[ExtractedItem] = Field(default_factory=list, description="List of line items.")
 
 
-class UploadExtractionResponse(BaseModel):
-    """Day 1 response for POST /upload."""
+class NormalizedItem(BaseModel):
+    """Normalized line item using Decimal precision."""
+
+    item_name: Optional[str] = None
+    quantity: Optional[Decimal] = None
+    unit_price: Optional[Decimal] = None
+    item_amount: Optional[Decimal] = None
+
+
+class NormalizedInvoice(BaseModel):
+    """Cleaned and type-normalized invoice ready for deterministic validation."""
+
+    vendor_name: Optional[str] = None
+    invoice_number: Optional[str] = None
+    invoice_date: Optional[str] = None  # ISO YYYY-MM-DD when parseable
+    raw_invoice_date: Optional[str] = None
+    gstin: Optional[str] = None
+    subtotal: Optional[Decimal] = None
+    gst_amount: Optional[Decimal] = None
+    cgst_amount: Optional[Decimal] = None
+    sgst_amount: Optional[Decimal] = None
+    igst_amount: Optional[Decimal] = None
+    discount_amount: Optional[Decimal] = None
+    additional_charges: Optional[Decimal] = None
+    round_off: Optional[Decimal] = None
+    total_amount: Optional[Decimal] = None
+    items: List[NormalizedItem] = Field(default_factory=list)
+
+
+class ValidationResult(BaseModel):
+    """Outcome of the deterministic Python validation engine."""
+
+    status: Literal["Approved", "Needs Review"]
+    validation_errors: List[str] = Field(default_factory=list)
+    is_duplicate: bool = False
+    gstin_structurally_valid: Optional[bool] = None
+    date_valid: bool = False
+    total_valid: bool = False
+
+
+class UploadProcessResponse(BaseModel):
+    """API response for POST /upload after extraction and validation."""
 
     success: bool = True
     filename: str
     mime_type: str
-    extracted_data: ExtractedInvoice
+    status: Literal["Approved", "Needs Review"]
+    validation_errors: List[str] = Field(default_factory=list)
+    invoice: NormalizedInvoice

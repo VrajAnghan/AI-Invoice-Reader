@@ -1,25 +1,33 @@
-"""Invoice upload and retrieval routes (Day 1: POST /upload)."""
+"""Invoice upload and processing routes (Day 2: Extraction + Validation)."""
 
-import json
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from app.config import Settings, get_settings
-from app.schemas.invoice_schema import ExtractedInvoice, UploadExtractionResponse
+from app.schemas.invoice_schema import ExtractedInvoice, UploadProcessResponse
 from app.services.gemini_service import (
     FileValidationError,
     GeminiService,
     GeminiServiceError,
     validate_invoice_file,
 )
+from app.services.invoice_extractor import (
+    InvoiceExtractionError,
+    parse_and_normalize_invoice,
+)
+from app.services.validation_service import validate_invoice
 
 router = APIRouter(tags=["Invoices"])
 
 
-@router.post("/upload", response_model=UploadExtractionResponse, summary="Upload and extract an invoice")
+@router.post(
+    "/upload",
+    response_model=UploadProcessResponse,
+    summary="Upload, extract, and validate an invoice",
+)
 async def upload_invoice(
     file: UploadFile = File(..., description="Invoice file (.pdf, .jpg, .jpeg, .png)"),
     settings: Settings = Depends(get_settings),
-) -> UploadExtractionResponse:
+) -> UploadProcessResponse:
     filename = file.filename or "unnamed"
     try:
         content = await file.read()
@@ -37,21 +45,22 @@ async def upload_invoice(
             schema_cls=ExtractedInvoice,
         )
 
-        parsed = ExtractedInvoice.model_validate(json.loads(raw_json))
-        return UploadExtractionResponse(
+        normalized = parse_and_normalize_invoice(raw_json)
+        validation = validate_invoice(normalized)
+
+        return UploadProcessResponse(
             success=True,
             filename=filename,
             mime_type=mime_type,
-            extracted_data=parsed,
+            status=validation.status,
+            validation_errors=validation.validation_errors,
+            invoice=normalized,
         )
     except FileValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
     except GeminiServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
-    except (json.JSONDecodeError, ValueError) as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Failed to parse structured JSON from Gemini response: {exc}",
-        )
+    except InvoiceExtractionError as exc:
+        raise HTTPException(status_code=502, detail=exc.message)
     finally:
         await file.close()
