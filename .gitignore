@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+
+# Local Database & Generated Exports
+*.db
+*.sqlite
+*.sqlite3
+exports/
+
+# OS
+.DS_Store
+Thumbs.db
