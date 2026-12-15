@@ -137,5 +137,29 @@ class InvoiceRecord(BaseModel):
     total_amount: Optional[float] = None
     status: Literal["Approved", "Needs Review"]
     validation_errors: List[str] = Field(default_factory=list)
+    file_path: Optional[str] = None
+    has_file: bool = False
     created_at: str
     items: List[InvoiceItemRecord] = Field(default_factory=list)
+
+
+class InvoiceItemUpdate(BaseModel):
+    """Editable line item payload for PATCH /invoices/{id}."""
+
+    item_name: Optional[str] = None
+    quantity: Optional[float] = None
+    unit_price: Optional[float] = None
+    item_amount: Optional[float] = None
+
+
+class InvoiceUpdateRequest(BaseModel):
+    """Editable invoice payload for human review & re-validation."""
+
+    vendor_name: Optional[str] = None
+    invoice_number: Optional[str] = None
+    invoice_date: Optional[str] = None
+    gstin: Optional[str] = None
+    subtotal: Optional[float] = None
+    gst_amount: Optional[float] = None
+    total_amount: Optional[float] = None
+    items: Optional[List[InvoiceItemUpdate]] = None

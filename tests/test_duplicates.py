@@ -40,9 +40,15 @@ def db_client(tmp_path: Path):
         finally:
             conn.close()
 
+    from app.config import Settings, get_settings
     from app.database.database import get_db
 
+    upload_dir = tmp_path / "uploads"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    test_cfg = Settings(DATABASE_PATH=str(db_file), UPLOAD_DIR=upload_dir)
+
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_settings] = lambda: test_cfg
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
@@ -221,3 +227,67 @@ def test_dashboard_ui_served_at_root(db_client: TestClient):
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
     assert "AI Invoice Reader" in resp.text
+
+
+def test_edit_revalidate_and_file_preview(db_client: TestClient):
+    pdf_bytes = _make_pdf_bytes("Edit Test Invoice")
+    bad_json = json.dumps(
+        {
+            "vendor_name": "FixMe Corp",
+            "invoice_number": "FIX-001",
+            "invoice_date": "2026-12-15",
+            "gstin": "27AAPFU0939F1ZZ",  # invalid checksum
+            "subtotal": 500.0,
+            "gst_amount": 90.0,
+            "total_amount": 999.0,  # wrong total
+            "items": [
+                {
+                    "item_name": "Support",
+                    "quantity": 1,
+                    "unit_price": 500.0,
+                    "item_amount": 500.0,
+                }
+            ],
+        }
+    )
+
+    with patch(
+        "app.services.gemini_service.GeminiService.extract_invoice_raw_json",
+        return_value=bad_json,
+    ):
+        up = db_client.post(
+            "/upload",
+            files={"file": ("fixme.pdf", pdf_bytes, "application/pdf")},
+        )
+    assert up.status_code == 200
+    assert up.json()["status"] == "Needs Review"
+    inv_id = up.json()["invoice_id"]
+
+    # Side-by-side file preview endpoint should serve stored PDF
+    preview = db_client.get(f"/invoices/{inv_id}/file")
+    assert preview.status_code == 200
+    assert preview.headers["content-type"] == "application/pdf"
+    assert preview.content == pdf_bytes
+
+    # Reviewer fixes GSTIN and total via PATCH -> flips to Approved
+    patch_resp = db_client.patch(
+        f"/invoices/{inv_id}",
+        json={
+            "vendor_name": "FixMe Corp",
+            "invoice_number": "FIX-001",
+            "invoice_date": "2026-12-15",
+            "gstin": "27AAPFU0939F1ZV",
+            "subtotal": 500.0,
+            "gst_amount": 90.0,
+            "total_amount": 590.0,
+        },
+    )
+    assert patch_resp.status_code == 200
+    updated = patch_resp.json()
+    assert updated["status"] == "Approved"
+    assert updated["validation_errors"] == []
+    assert updated["has_file"] is True
+
+    # Delete removes invoice and stored file
+    assert db_client.delete(f"/invoices/{inv_id}").status_code == 200
+    assert db_client.get(f"/invoices/{inv_id}/file").status_code == 404

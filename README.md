@@ -122,6 +122,7 @@ Interactive Swagger documentation is available at `http://127.0.0.1:8000/docs`.
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
+| `GET` | `/` | Interactive Web Dashboard UI (Upload, Review, Preview & Analytics) |
 | `GET` | `/health` | Service status & Gemini configuration check |
 | `POST` | `/upload` | Upload PDF/JPG/PNG invoice, extract JSON, validate & save to SQLite |
 | `POST` | `/upload/batch` | Upload and process multiple invoices in one request (fault-isolated per file) |
@@ -129,7 +130,9 @@ Interactive Swagger documentation is available at `http://127.0.0.1:8000/docs`.
 | `GET` | `/invoices/approved` | Retrieve `Approved` invoices |
 | `GET` | `/invoices/review` | Retrieve `Needs Review` invoices with validation errors |
 | `GET` | `/invoices/{id}` | Retrieve a specific invoice by ID |
-| `DELETE` | `/invoices/{id}` | Delete an invoice by ID |
+| `GET` | `/invoices/{id}/file` | Serve original uploaded PDF/image for side-by-side preview |
+| `PATCH` | `/invoices/{id}` | Edit invoice fields and re-run Python validation |
+| `DELETE` | `/invoices/{id}` | Delete an invoice and its stored file |
 | `GET` | `/export/excel` | Download `invoices_report.xlsx` (`Invoices` + `Line Items` sheets) |
 
 ---

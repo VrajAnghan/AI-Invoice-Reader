@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
+from pathlib import Path
 import sqlite3
 from typing import List, Optional
 
@@ -23,71 +24,49 @@ def check_duplicate_invoice(
     gstin: Optional[str],
     invoice_number: Optional[str],
     vendor_name: Optional[str] = None,
+    exclude_invoice_id: Optional[int] = None,
 ) -> bool:
     """Check if an invoice already exists in SQLite by (gstin, invoice_number) or fallback."""
     if not invoice_number:
         return False
 
     inv_no = invoice_number.strip()
+    exclude_clause = "AND id != ?" if exclude_invoice_id is not None else ""
+    extra_params = (exclude_invoice_id,) if exclude_invoice_id is not None else ()
+
     if gstin:
         row = conn.execute(
-            """
+            f"""
             SELECT id FROM invoices
             WHERE UPPER(TRIM(gstin)) = UPPER(?) AND UPPER(TRIM(invoice_number)) = UPPER(?)
+            {exclude_clause}
             LIMIT 1
             """,
-            (gstin.strip(), inv_no),
+            (gstin.strip(), inv_no, *extra_params),
         ).fetchone()
         return row is not None
 
     if vendor_name:
         row = conn.execute(
-            """
+            f"""
             SELECT id FROM invoices
             WHERE gstin IS NULL
               AND UPPER(TRIM(vendor_name)) = UPPER(?)
               AND UPPER(TRIM(invoice_number)) = UPPER(?)
+              {exclude_clause}
             LIMIT 1
             """,
-            (vendor_name.strip(), inv_no),
+            (vendor_name.strip(), inv_no, *extra_params),
         ).fetchone()
         return row is not None
 
     return False
 
 
-def save_invoice(
-    conn: sqlite3.Connection,
-    invoice: NormalizedInvoice,
-    validation: ValidationResult,
-) -> InvoiceRecord:
-    """Persist a validated invoice and its line items into SQLite."""
-    created_at = datetime.now(timezone.utc).isoformat()
-    errors_json = json.dumps(validation.validation_errors)
-
-    cursor = conn.execute(
-        """
-        INSERT INTO invoices (
-            vendor_name, invoice_number, invoice_date, gstin,
-            subtotal, gst_amount, total_amount,
-            status, validation_errors, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            invoice.vendor_name,
-            invoice.invoice_number,
-            invoice.invoice_date or invoice.raw_invoice_date,
-            invoice.gstin,
-            _to_float(invoice.subtotal),
-            _to_float(invoice.gst_amount),
-            _to_float(invoice.total_amount),
-            validation.status,
-            errors_json,
-            created_at,
-        ),
-    )
-    invoice_id = cursor.lastrowid
-
+def _replace_invoice_items(
+    conn: sqlite3.Connection, invoice_id: int, invoice: NormalizedInvoice
+) -> None:
+    conn.execute("DELETE FROM invoice_items WHERE invoice_id = ?", (invoice_id,))
     for item in invoice.items:
         conn.execute(
             """
@@ -104,10 +83,83 @@ def save_invoice(
             ),
         )
 
+
+def save_invoice(
+    conn: sqlite3.Connection,
+    invoice: NormalizedInvoice,
+    validation: ValidationResult,
+    file_path: Optional[str] = None,
+) -> InvoiceRecord:
+    """Persist a validated invoice and its line items into SQLite."""
+    created_at = datetime.now(timezone.utc).isoformat()
+    errors_json = json.dumps(validation.validation_errors)
+
+    cursor = conn.execute(
+        """
+        INSERT INTO invoices (
+            vendor_name, invoice_number, invoice_date, gstin,
+            subtotal, gst_amount, total_amount,
+            status, validation_errors, file_path, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            invoice.vendor_name,
+            invoice.invoice_number,
+            invoice.invoice_date or invoice.raw_invoice_date,
+            invoice.gstin,
+            _to_float(invoice.subtotal),
+            _to_float(invoice.gst_amount),
+            _to_float(invoice.total_amount),
+            validation.status,
+            errors_json,
+            file_path,
+            created_at,
+        ),
+    )
+    invoice_id = int(cursor.lastrowid)
+    _replace_invoice_items(conn, invoice_id, invoice)
+
     conn.commit()
-    record = get_invoice_by_id(conn, int(invoice_id))
+    record = get_invoice_by_id(conn, invoice_id)
     assert record is not None
     return record
+
+
+def update_invoice(
+    conn: sqlite3.Connection,
+    invoice_id: int,
+    invoice: NormalizedInvoice,
+    validation: ValidationResult,
+) -> Optional[InvoiceRecord]:
+    """Update an existing invoice and its line items after manual review."""
+    errors_json = json.dumps(validation.validation_errors)
+    cursor = conn.execute(
+        """
+        UPDATE invoices
+        SET vendor_name = ?, invoice_number = ?, invoice_date = ?, gstin = ?,
+            subtotal = ?, gst_amount = ?, total_amount = ?,
+            status = ?, validation_errors = ?
+        WHERE id = ?
+        """,
+        (
+            invoice.vendor_name,
+            invoice.invoice_number,
+            invoice.invoice_date or invoice.raw_invoice_date,
+            invoice.gstin,
+            _to_float(invoice.subtotal),
+            _to_float(invoice.gst_amount),
+            _to_float(invoice.total_amount),
+            validation.status,
+            errors_json,
+            invoice_id,
+        ),
+    )
+    if cursor.rowcount == 0:
+        return None
+
+    _replace_invoice_items(conn, invoice_id, invoice)
+    conn.commit()
+    return get_invoice_by_id(conn, invoice_id)
 
 
 def _row_to_invoice_record(
@@ -140,6 +192,9 @@ def _row_to_invoice_record(
     except json.JSONDecodeError:
         errors = []
 
+    raw_file_path = row["file_path"] if "file_path" in row.keys() else None
+    has_file = bool(raw_file_path and Path(raw_file_path).exists())
+
     return InvoiceRecord(
         id=row["id"],
         vendor_name=row["vendor_name"],
@@ -151,6 +206,8 @@ def _row_to_invoice_record(
         total_amount=row["total_amount"],
         status=row["status"],
         validation_errors=errors,
+        file_path=raw_file_path,
+        has_file=has_file,
         created_at=row["created_at"],
         items=items,
     )

@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = Field(default="gemini-3.5-flash-lite")
 
     DATABASE_PATH: str = Field(default="invoices.db")
+    UPLOAD_DIR: Path = Field(default=BASE_DIR / "uploads")
     MAX_FILE_SIZE_MB: int = Field(default=15, ge=1, le=50)
     ALLOWED_EXTENSIONS: tuple[str, ...] = (".pdf", ".jpg", ".jpeg", ".png")
 

@@ -33,6 +33,7 @@ def init_db(db_path: Path | None = None) -> None:
                 total_amount REAL,
                 status TEXT NOT NULL,
                 validation_errors TEXT NOT NULL DEFAULT '[]',
+                file_path TEXT,
                 created_at TEXT NOT NULL,
                 UNIQUE(gstin, invoice_number)
             );
@@ -48,6 +49,13 @@ def init_db(db_path: Path | None = None) -> None:
             );
             """
         )
+        # Safe schema migration for existing DBs created before file_path was added
+        cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(invoices)").fetchall()
+        }
+        if "file_path" not in cols:
+            conn.execute("ALTER TABLE invoices ADD COLUMN file_path TEXT")
         conn.commit()
     finally:
         conn.close()
