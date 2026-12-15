@@ -74,11 +74,42 @@ class ValidationResult(BaseModel):
 
 
 class UploadProcessResponse(BaseModel):
-    """API response for POST /upload after extraction and validation."""
+    """API response for POST /upload after extraction, validation, and storage."""
 
     success: bool = True
+    invoice_id: Optional[int] = None
+    saved: bool = False
+    is_duplicate: bool = False
     filename: str
     mime_type: str
     status: Literal["Approved", "Needs Review"]
     validation_errors: List[str] = Field(default_factory=list)
     invoice: NormalizedInvoice
+
+
+class InvoiceItemRecord(BaseModel):
+    """Persisted line item row from SQLite."""
+
+    id: int
+    invoice_id: int
+    item_name: Optional[str] = None
+    quantity: Optional[float] = None
+    unit_price: Optional[float] = None
+    item_amount: Optional[float] = None
+
+
+class InvoiceRecord(BaseModel):
+    """Persisted invoice row with nested line items from SQLite."""
+
+    id: int
+    vendor_name: Optional[str] = None
+    invoice_number: Optional[str] = None
+    invoice_date: Optional[str] = None
+    gstin: Optional[str] = None
+    subtotal: Optional[float] = None
+    gst_amount: Optional[float] = None
+    total_amount: Optional[float] = None
+    status: Literal["Approved", "Needs Review"]
+    validation_errors: List[str] = Field(default_factory=list)
+    created_at: str
+    items: List[InvoiceItemRecord] = Field(default_factory=list)
