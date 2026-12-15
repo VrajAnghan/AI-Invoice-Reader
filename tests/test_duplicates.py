@@ -214,3 +214,10 @@ def test_batch_upload_mixed_files_and_within_batch_duplicates(db_client: TestCli
     assert r1["success"] is False and "Unsupported file format" in r1["error"]
     assert r2["success"] is True and r2["is_duplicate"] is True and r2["saved"] is False
     assert len(db_client.get("/invoices").json()) == 1
+
+
+def test_dashboard_ui_served_at_root(db_client: TestClient):
+    resp = db_client.get("/")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "AI Invoice Reader" in resp.text

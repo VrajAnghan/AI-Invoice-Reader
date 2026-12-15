@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Invoice Reader — Extraction &amp; Validation Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-semibold tracking-tight text-slate-900">AI Invoice Reader</h1>
+            <p class="text-xs text-slate-500">Gemini Extraction · Deterministic Python Validation · SQLite</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span id="health-badge" class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+            <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+            Checking API...
+          </span>
+
+          <a
+            href="/docs"
+            target="_blank"
+            class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+          >
+            Swagger API
+          </a>
+
+          <a
+            href="/export/excel"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export Excel
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <!-- KPI Summary Cards -->
+      <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p class="text-xs font-medium text-slate-500">Total Invoices</p>
+          <p id="stat-total" class="mt-1 text-2xl font-bold text-slate-900">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p class="text-xs font-medium text-emerald-600">Approved</p>
+          <p id="stat-approved" class="mt-1 text-2xl font-bold text-emerald-700">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p class="text-xs font-medium text-amber-600">Needs Review</p>
+          <p id="stat-review" class="mt-1 text-2xl font-bold text-amber-700">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p class="text-xs font-medium text-slate-500">Approved Value</p>
+          <p id="stat-value" class="mt-1 text-2xl font-bold text-slate-900">₹0.00</p>
+        </div>
+      </section>
+
+      <!-- Main Grid: Upload Panel (Left) + Invoices Table (Right) -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Upload Card -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <h2 class="text-sm font-semibold text-slate-900">Upload Invoices</h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+              Select one or multiple PDF, JPG, JPEG, or PNG files (English &amp; Hindi supported).
+            </p>
+
+            <div
+              id="dropzone"
+              class="mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 text-center transition hover:border-indigo-400 cursor-pointer"
+            >
+              <div class="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p class="mt-2.5 text-sm font-medium text-slate-700">Drag &amp; drop invoices here</p>
+              <p class="mt-0.5 text-xs text-slate-500">or click to browse files (up to 15 MB each)</p>
+              <input
+                id="file-input"
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                multiple
+                class="hidden"
+              />
+            </div>
+
+            <!-- Selected Files Queue -->
+            <div id="selected-files-box" class="mt-4 hidden space-y-2">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+                <span id="selected-count">0 files selected</span>
+                <button id="clear-files-btn" type="button" class="text-slate-400 hover:text-slate-600">
+                  Clear
+                </button>
+              </div>
+              <ul id="selected-files-list" class="max-h-36 space-y-1 overflow-y-auto text-xs text-slate-600"></ul>
+            </div>
+
+            <button
+              id="upload-btn"
+              type="button"
+              disabled
+              class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 transition"
+            >
+              <span id="upload-btn-text">Extract &amp; Validate Invoices</span>
+            </button>
+
+            <!-- Batch Results -->
+            <div id="batch-results" class="mt-4 hidden space-y-2">
+              <p class="text-xs font-semibold text-slate-700">Latest Upload Results</p>
+              <div id="batch-results-list" class="max-h-72 space-y-2 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stored Invoices Table -->
+        <div class="lg:col-span-8">
+          <div class="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+            <div class="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+                <button data-filter="all" class="filter-tab rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-2xs">
+                  All
+                </button>
+                <button data-filter="approved" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900">
+                  Approved
+                </button>
+                <button data-filter="review" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900">
+                  Needs Review
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <input
+                  id="search-input"
+                  type="text"
+                  placeholder="Search vendor, invoice #, GSTIN..."
+                  class="w-full sm:w-60 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                />
+                <button
+                  id="refresh-btn"
+                  type="button"
+                  title="Refresh list"
+                  class="rounded-xl border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                >
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3">Vendor</th>
+                    <th class="px-4 py-3">Invoice #</th>
+                    <th class="px-4 py-3">Date</th>
+                    <th class="px-4 py-3">GSTIN</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="invoices-tbody" class="divide-y divide-slate-100">
+                  <tr>
+                    <td colspan="7" class="px-4 py-10 text-center text-slate-400">
+                      Loading stored invoices...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Invoice Details Modal -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+      <div class="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div>
+            <h3 id="modal-title" class="text-sm font-semibold text-slate-900">Invoice Details</h3>
+            <p id="modal-subtitle" class="text-xs text-slate-500"></p>
+          </div>
+          <button id="close-modal-btn" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="modal-body" class="max-h-[75vh] overflow-y-auto p-5 space-y-5 text-xs"></div>
+      </div>
+    </div>
+
+    <script>
+      const state = {
+        selectedFiles: [],
+        activeFilter: 'all',
+        allInvoices: [],
+        filteredInvoices: [],
+      };
+
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('file-input');
+      const selectedFilesBox = document.getElementById('selected-files-box');
+      const selectedFilesList = document.getElementById('selected-files-list');
+      const selectedCount = document.getElementById('selected-count');
+      const clearFilesBtn = document.getElementById('clear-files-btn');
+      const uploadBtn = document.getElementById('upload-btn');
+      const uploadBtnText = document.getElementById('upload-btn-text');
+      const batchResults = document.getElementById('batch-results');
+      const batchResultsList = document.getElementById('batch-results-list');
+      const tbody = document.getElementById('invoices-tbody');
+      const searchInput = document.getElementById('search-input');
+      const detailModal = document.getElementById('detail-modal');
+
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatMoney(val) {
+        if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+        return '₹' + Number(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      async function loadHealth() {
+        const badge = document.getElementById('health-badge');
+        try {
+          const res = await fetch('/health');
+          const data = await res.json();
+          if (data.status === 'healthy') {
+            badge.className = 'hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700';
+            badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-500"></span> ${escapeHtml(data.model || 'Gemini Ready')}`;
+          }
+        } catch {
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700';
+          badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-red-500"></span> API Offline';
+        }
+      }
+
+      function renderSelectedFiles() {
+        if (state.selectedFiles.length === 0) {
+          selectedFilesBox.classList.add('hidden');
+          uploadBtn.disabled = true;
+          return;
+        }
+        selectedFilesBox.classList.remove('hidden');
+        uploadBtn.disabled = false;
+        selectedCount.textContent = `${state.selectedFiles.length} file${state.selectedFiles.length > 1 ? 's' : ''} selected`;
+        selectedFilesList.innerHTML = state.selectedFiles
+          .map((f) => `<li class="flex items-center justify-between rounded-lg bg-slate-100 px-2.5 py-1.5"><span class="truncate font-medium">${escapeHtml(f.name)}</span><span class="ml-2 shrink-0 text-slate-400">${(f.size / 1024).toFixed(1)} KB</span></li>`)
+          .join('');
+      }
+
+      function setSelectedFiles(fileList) {
+        state.selectedFiles = Array.from(fileList || []);
+        renderSelectedFiles();
+      }
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        setSelectedFiles(e.dataTransfer.files);
+      });
+      fileInput.addEventListener('change', (e) => setSelectedFiles(e.target.files));
+      clearFilesBtn.addEventListener('click', () => {
+        fileInput.value = '';
+        setSelectedFiles([]);
+      });
+
+      uploadBtn.addEventListener('click', async () => {
+        if (state.selectedFiles.length === 0) return;
+        uploadBtn.disabled = true;
+        uploadBtnText.textContent = `Processing ${state.selectedFiles.length} invoice(s)...`;
+        batchResults.classList.add('hidden');
+
+        const formData = new FormData();
+        state.selectedFiles.forEach((f) => formData.append('files', f));
+
+        try {
+          const res = await fetch('/upload/batch', { method: 'POST', body: formData });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.detail || 'Upload failed.');
+          }
+          renderBatchResults(data.results || []);
+          fileInput.value = '';
+          setSelectedFiles([]);
+          await loadInvoices();
+        } catch (err) {
+          renderBatchResults([{ filename: 'Upload Error', success: false, error: err.message }]);
+        } finally {
+          uploadBtnText.textContent = 'Extract & Validate Invoices';
+          uploadBtn.disabled = state.selectedFiles.length === 0;
+        }
+      });
+
+      function renderBatchResults(results) {
+        batchResults.classList.remove('hidden');
+        batchResultsList.innerHTML = results
+          .map((r) => {
+            if (!r.success) {
+              return `<div class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                <p class="font-semibold truncate">${escapeHtml(r.filename)}</p>
+                <p class="mt-0.5">${escapeHtml(r.error)}</p>
+              </div>`;
+            }
+            const isApproved = r.status === 'Approved';
+            const badge = isApproved
+              ? '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Approved</span>'
+              : '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Needs Review</span>';
+            const dupNote = r.is_duplicate ? '<span class="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-700">Duplicate</span>' : '';
+            const errorsHtml = (r.validation_errors || []).length
+              ? `<ul class="mt-1.5 list-disc pl-4 space-y-0.5 text-[11px] text-amber-900">${r.validation_errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`
+              : '';
+            return `<div class="rounded-xl border ${isApproved ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/50'} p-3 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-800 truncate">${escapeHtml(r.filename)}</span>
+                <div class="shrink-0">${badge}${dupNote}</div>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-600">${escapeHtml(r.invoice?.vendor_name || 'Unknown Vendor')} · ${escapeHtml(r.invoice?.invoice_number || 'No #')} · ${formatMoney(r.invoice?.total_amount)}</p>
+              ${errorsHtml}
+            </div>`;
+          })
+          .join('');
+      }
+
+      async function loadInvoices() {
+        try {
+          const allRes = await fetch('/invoices');
+          state.allInvoices = await allRes.json();
+          updateStats(state.allInvoices);
+
+          let endpoint = '/invoices';
+          if (state.activeFilter === 'approved') endpoint = '/invoices/approved';
+          if (state.activeFilter === 'review') endpoint = '/invoices/review';
+
+          const filteredRes = state.activeFilter === 'all' ? null : await fetch(endpoint);
+          state.filteredInvoices = filteredRes ? await filteredRes.json() : state.allInvoices;
+          renderTable();
+        } catch {
+          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-red-500">Failed to load invoices from backend.</td></tr>';
+        }
+      }
+
+      function updateStats(all) {
+        const approved = all.filter((i) => i.status === 'Approved');
+        const review = all.filter((i) => i.status === 'Needs Review');
+        const approvedSum = approved.reduce((acc, i) => acc + (Number(i.total_amount) || 0), 0);
+
+        document.getElementById('stat-total').textContent = all.length;
+        document.getElementById('stat-approved').textContent = approved.length;
+        document.getElementById('stat-review').textContent = review.length;
+        document.getElementById('stat-value').textContent = formatMoney(approvedSum);
+      }
+
+      function renderTable() {
+        const q = searchInput.value.trim().toLowerCase();
+        const rows = state.filteredInvoices.filter((inv) => {
+          if (!q) return true;
+          return (
+            (inv.vendor_name || '').toLowerCase().includes(q) ||
+            (inv.invoice_number || '').toLowerCase().includes(q) ||
+            (inv.gstin || '').toLowerCase().includes(q)
+          );
+        });
+
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">No invoices match this view.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows
+          .map((inv) => {
+            const isApproved = inv.status === 'Approved';
+            const statusPill = isApproved
+              ? '<span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Approved</span>'
+              : '<span class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Needs Review</span>';
+
+            return `<tr class="hover:bg-slate-50/80 transition">
+              <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(inv.vendor_name || '—')}</td>
+              <td class="px-4 py-3 text-slate-600 font-mono">${escapeHtml(inv.invoice_number || '—')}</td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(inv.invoice_date || '—')}</td>
+              <td class="px-4 py-3 text-slate-500 font-mono">${escapeHtml(inv.gstin || '—')}</td>
+              <td class="px-4 py-3 text-right font-semibold text-slate-900">${formatMoney(inv.total_amount)}</td>
+              <td class="px-4 py-3">${statusPill}</td>
+              <td class="px-4 py-3 text-right space-x-2">
+                <button onclick="openDetail(${inv.id})" class="font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer">View</button>
+                <button onclick="deleteInv(${inv.id})" class="font-medium text-red-500 hover:text-red-700 cursor-pointer">Delete</button>
+              </td>
+            </tr>`;
+          })
+          .join('');
+      }
+
+      async function openDetail(id) {
+        const res = await fetch(`/invoices/${id}`);
+        if (!res.ok) return;
+        const inv = await res.json();
+
+        document.getElementById('modal-title').textContent = `${inv.vendor_name || 'Unknown Vendor'} — ${inv.invoice_number || 'No Invoice #'}`;
+        document.getElementById('modal-subtitle').textContent = `Stored ID #${inv.id} · Status: ${inv.status}`;
+
+        const errorsBox = (inv.validation_errors || []).length
+          ? `<div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+              <p class="font-semibold text-amber-900 mb-1">Validation Issues (${inv.validation_errors.length})</p>
+              <ul class="list-disc pl-4 space-y-1 text-amber-800">${inv.validation_errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>
+            </div>`
+          : `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-800 font-medium">All validation checks passed.</div>`;
+
+        const itemsRows = (inv.items || []).length
+          ? inv.items
+              .map(
+                (it) => `<tr class="border-t border-slate-100">
+                  <td class="py-2 pr-3 font-medium text-slate-800">${escapeHtml(it.item_name || '—')}</td>
+                  <td class="py-2 px-2 text-right text-slate-600">${it.quantity ?? '—'}</td>
+                  <td class="py-2 px-2 text-right text-slate-600">${formatMoney(it.unit_price)}</td>
+                  <td class="py-2 pl-2 text-right font-medium text-slate-900">${formatMoney(it.item_amount)}</td>
+                </tr>`
+              )
+              .join('')
+          : '<tr><td colspan="4" class="py-4 text-center text-slate-400">No line items extracted.</td></tr>';
+
+        document.getElementById('modal-body').innerHTML = `
+          ${errorsBox}
+          <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+            <div><span class="text-slate-400 block">Invoice Date</span><span class="font-semibold">${escapeHtml(inv.invoice_date || '—')}</span></div>
+            <div><span class="text-slate-400 block">GSTIN</span><span class="font-mono font-semibold">${escapeHtml(inv.gstin || '—')}</span></div>
+            <div><span class="text-slate-400 block">Subtotal</span><span class="font-semibold">${formatMoney(inv.subtotal)}</span></div>
+            <div><span class="text-slate-400 block">GST Amount</span><span class="font-semibold">${formatMoney(inv.gst_amount)}</span></div>
+            <div><span class="text-slate-400 block">Total Amount</span><span class="font-bold text-slate-900">${formatMoney(inv.total_amount)}</span></div>
+            <div><span class="text-slate-400 block">Created At</span><span class="text-slate-600">${escapeHtml((inv.created_at || '').slice(0, 19).replace('T', ' '))}</span></div>
+          </div>
+          <div>
+            <p class="font-semibold text-slate-800 mb-2">Line Items</p>
+            <table class="w-full text-left">
+              <thead class="text-[11px] uppercase text-slate-400">
+                <tr><th class="pb-1">Description</th><th class="pb-1 text-right">Qty</th><th class="pb-1 text-right">Unit Price</th><th class="pb-1 text-right">Amount</th></tr>
+              </thead>
+              <tbody>${itemsRows}</tbody>
+            </table>
+          </div>`;
+
+        detailModal.classList.remove('hidden');
+        detailModal.classList.add('flex');
+      }
+
+      async function deleteInv(id) {
+        if (!confirm(`Delete invoice #${id}?`)) return;
+        const res = await fetch(`/invoices/${id}`, { method: 'DELETE' });
+        if (res.ok) await loadInvoices();
+      }
+
+      document.getElementById('close-modal-btn').addEventListener('click', () => {
+        detailModal.classList.add('hidden');
+        detailModal.classList.remove('flex');
+      });
+      detailModal.addEventListener('click', (e) => {
+        if (e.target === detailModal) {
+          detailModal.classList.add('hidden');
+          detailModal.classList.remove('flex');
+        }
+      });
+
+      document.querySelectorAll('.filter-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-tab').forEach((b) => {
+            b.className = 'filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900';
+          });
+          btn.className = 'filter-tab rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-2xs';
+          state.activeFilter = btn.dataset.filter;
+          loadInvoices();
+        });
+      });
+
+      searchInput.addEventListener('input', renderTable);
+      document.getElementById('refresh-btn').addEventListener('click', loadInvoices);
+
+      loadHealth();
+      loadInvoices();
+    </script>
+  </body>
+</html>
