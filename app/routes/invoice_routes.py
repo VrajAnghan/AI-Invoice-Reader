@@ -1,4 +1,4 @@
-"""Invoice upload, validation, SQLite persistence, and retrieval routes."""
+"""Invoice upload, batch processing, validation, SQLite persistence, and retrieval routes."""
 
 import sqlite3
 from typing import List
@@ -15,6 +15,8 @@ from app.database.models import (
     save_invoice,
 )
 from app.schemas.invoice_schema import (
+    BatchFileResult,
+    BatchUploadResponse,
     ExtractedInvoice,
     InvoiceRecord,
     UploadProcessResponse,
@@ -34,16 +36,13 @@ from app.services.validation_service import validate_invoice
 router = APIRouter(tags=["Invoices"])
 
 
-@router.post(
-    "/upload",
-    response_model=UploadProcessResponse,
-    summary="Upload, extract, validate, and store an invoice",
-)
-async def upload_invoice(
-    file: UploadFile = File(..., description="Invoice file (.pdf, .jpg, .jpeg, .png)"),
-    settings: Settings = Depends(get_settings),
-    conn: sqlite3.Connection = Depends(get_db),
+async def _process_single_invoice(
+    file: UploadFile,
+    settings: Settings,
+    conn: sqlite3.Connection,
+    gemini: GeminiService,
 ) -> UploadProcessResponse:
+    """Validate, extract, normalize, check duplicates, and persist one invoice."""
     filename = file.filename or "unnamed"
     try:
         content = await file.read()
@@ -54,7 +53,6 @@ async def upload_invoice(
             max_file_size_bytes=settings.max_file_size_bytes,
         )
 
-        gemini = GeminiService(settings=settings)
         raw_json = gemini.extract_invoice_raw_json(
             file_bytes=content,
             mime_type=mime_type,
@@ -75,7 +73,6 @@ async def upload_invoice(
                 invoice_id = record.id
                 saved = True
             except sqlite3.IntegrityError:
-                # Race-condition safety net if UNIQUE(gstin, invoice_number) triggers
                 validation.is_duplicate = True
                 validation.status = "Needs Review"
                 validation.validation_errors.append(
@@ -93,14 +90,94 @@ async def upload_invoice(
             validation_errors=validation.validation_errors,
             invoice=normalized,
         )
+    finally:
+        await file.close()
+
+
+@router.post(
+    "/upload",
+    response_model=UploadProcessResponse,
+    summary="Upload, extract, validate, and store a single invoice",
+)
+async def upload_invoice(
+    file: UploadFile = File(..., description="Invoice file (.pdf, .jpg, .jpeg, .png)"),
+    settings: Settings = Depends(get_settings),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> UploadProcessResponse:
+    gemini = GeminiService(settings=settings)
+    try:
+        return await _process_single_invoice(file, settings, conn, gemini)
     except FileValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
     except GeminiServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
     except InvoiceExtractionError as exc:
         raise HTTPException(status_code=502, detail=exc.message)
-    finally:
-        await file.close()
+
+
+@router.post(
+    "/upload/batch",
+    response_model=BatchUploadResponse,
+    summary="Upload and process multiple invoices in one request",
+)
+async def upload_invoices_batch(
+    files: List[UploadFile] = File(..., description="Multiple invoice files (.pdf, .jpg, .jpeg, .png)"),
+    settings: Settings = Depends(get_settings),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> BatchUploadResponse:
+    if not files:
+        raise HTTPException(status_code=400, detail="No files provided for batch upload.")
+
+    gemini = GeminiService(settings=settings)
+    results: List[BatchFileResult] = []
+
+    for upload_file in files:
+        filename = upload_file.filename or "unnamed"
+        try:
+            outcome = await _process_single_invoice(upload_file, settings, conn, gemini)
+            results.append(
+                BatchFileResult(
+                    filename=outcome.filename,
+                    success=True,
+                    invoice_id=outcome.invoice_id,
+                    saved=outcome.saved,
+                    is_duplicate=outcome.is_duplicate,
+                    status=outcome.status,
+                    validation_errors=outcome.validation_errors,
+                    invoice=outcome.invoice,
+                )
+            )
+        except (FileValidationError, GeminiServiceError, InvoiceExtractionError) as exc:
+            results.append(
+                BatchFileResult(
+                    filename=filename,
+                    success=False,
+                    error=exc.message,
+                )
+            )
+        except Exception:
+            results.append(
+                BatchFileResult(
+                    filename=filename,
+                    success=False,
+                    error="Unexpected error while processing this file.",
+                )
+            )
+
+    succeeded = sum(1 for r in results if r.success)
+    failed = len(results) - succeeded
+    approved = sum(1 for r in results if r.success and r.status == "Approved")
+    needs_review = sum(1 for r in results if r.success and r.status == "Needs Review")
+
+    return BatchUploadResponse(
+        success=succeeded > 0,
+        total_files=len(results),
+        succeeded=succeeded,
+        failed=failed,
+        approved=approved,
+        needs_review=needs_review,
+        results=results,
+    )
 
 
 @router.get("/invoices", response_model=List[InvoiceRecord], summary="Retrieve all invoices")

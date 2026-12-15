@@ -87,6 +87,32 @@ class UploadProcessResponse(BaseModel):
     invoice: NormalizedInvoice
 
 
+class BatchFileResult(BaseModel):
+    """Per-file processing outcome within a batch upload."""
+
+    filename: str
+    success: bool
+    error: Optional[str] = None
+    invoice_id: Optional[int] = None
+    saved: bool = False
+    is_duplicate: bool = False
+    status: Optional[Literal["Approved", "Needs Review"]] = None
+    validation_errors: List[str] = Field(default_factory=list)
+    invoice: Optional[NormalizedInvoice] = None
+
+
+class BatchUploadResponse(BaseModel):
+    """API response for POST /upload/batch."""
+
+    success: bool
+    total_files: int
+    succeeded: int
+    failed: int
+    approved: int
+    needs_review: int
+    results: List[BatchFileResult] = Field(default_factory=list)
+
+
 class InvoiceItemRecord(BaseModel):
     """Persisted line item row from SQLite."""
 

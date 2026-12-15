@@ -124,6 +124,7 @@ Interactive Swagger documentation is available at `http://127.0.0.1:8000/docs`.
 | :--- | :--- | :--- |
 | `GET` | `/health` | Service status & Gemini configuration check |
 | `POST` | `/upload` | Upload PDF/JPG/PNG invoice, extract JSON, validate & save to SQLite |
+| `POST` | `/upload/batch` | Upload and process multiple invoices in one request (fault-isolated per file) |
 | `GET` | `/invoices` | Retrieve all stored invoices with line items |
 | `GET` | `/invoices/approved` | Retrieve `Approved` invoices |
 | `GET` | `/invoices/review` | Retrieve `Needs Review` invoices with validation errors |

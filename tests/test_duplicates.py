@@ -163,3 +163,54 @@ def test_upload_save_duplicate_and_filters(db_client: TestClient):
     del_resp = db_client.delete("/invoices/1")
     assert del_resp.status_code == 200
     assert len(db_client.get("/invoices").json()) == 1
+
+
+def test_batch_upload_mixed_files_and_within_batch_duplicates(db_client: TestClient):
+    pdf_bytes = _make_pdf_bytes()
+    valid_json = json.dumps(
+        {
+            "vendor_name": "Batch Corp",
+            "invoice_number": "BATCH-001",
+            "invoice_date": "2026-12-15",
+            "gstin": "27AAPFU0939F1ZV",
+            "subtotal": 1000.0,
+            "gst_amount": 180.0,
+            "total_amount": 1180.0,
+            "items": [
+                {
+                    "item_name": "License",
+                    "quantity": 1,
+                    "unit_price": 1000.0,
+                    "item_amount": 1000.0,
+                }
+            ],
+        }
+    )
+
+    with patch(
+        "app.services.gemini_service.GeminiService.extract_invoice_raw_json",
+        side_effect=[valid_json, valid_json],
+    ):
+        resp = db_client.post(
+            "/upload/batch",
+            files=[
+                ("files", ("first.pdf", pdf_bytes, "application/pdf")),
+                ("files", ("bad.txt", b"not allowed", "text/plain")),
+                ("files", ("dup.pdf", pdf_bytes, "application/pdf")),
+            ],
+        )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["success"] is True
+    assert data["total_files"] == 3
+    assert data["succeeded"] == 2
+    assert data["failed"] == 1
+    assert data["approved"] == 1
+    assert data["needs_review"] == 1
+
+    r0, r1, r2 = data["results"]
+    assert r0["success"] is True and r0["status"] == "Approved" and r0["saved"] is True
+    assert r1["success"] is False and "Unsupported file format" in r1["error"]
+    assert r2["success"] is True and r2["is_duplicate"] is True and r2["saved"] is False
+    assert len(db_client.get("/invoices").json()) == 1
