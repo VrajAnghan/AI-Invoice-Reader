@@ -138,7 +138,7 @@ def update_invoice(
         UPDATE invoices
         SET vendor_name = ?, invoice_number = ?, invoice_date = ?, gstin = ?,
             subtotal = ?, gst_amount = ?, total_amount = ?,
-            status = ?, validation_errors = ?
+            status = ?, rejection_reason = NULL, validation_errors = ?
         WHERE id = ?
         """,
         (
@@ -194,6 +194,9 @@ def _row_to_invoice_record(
 
     raw_file_path = row["file_path"] if "file_path" in row.keys() else None
     has_file = bool(raw_file_path and Path(raw_file_path).exists())
+    rejection_reason = (
+        row["rejection_reason"] if "rejection_reason" in row.keys() else None
+    )
 
     return InvoiceRecord(
         id=row["id"],
@@ -205,6 +208,7 @@ def _row_to_invoice_record(
         gst_amount=row["gst_amount"],
         total_amount=row["total_amount"],
         status=row["status"],
+        rejection_reason=rejection_reason,
         validation_errors=errors,
         file_path=raw_file_path,
         has_file=has_file,
@@ -246,3 +250,24 @@ def delete_invoice(conn: sqlite3.Connection, invoice_id: int) -> bool:
     cursor = conn.execute("DELETE FROM invoices WHERE id = ?", (invoice_id,))
     conn.commit()
     return cursor.rowcount > 0
+
+
+def update_invoice_status(
+    conn: sqlite3.Connection,
+    invoice_id: int,
+    status: str,
+    rejection_reason: Optional[str] = None,
+) -> Optional[InvoiceRecord]:
+    """Update only the approval/rejection status (and optional rejection reason) of an invoice."""
+    cursor = conn.execute(
+        """
+        UPDATE invoices
+        SET status = ?, rejection_reason = ?
+        WHERE id = ?
+        """,
+        (status, rejection_reason, invoice_id),
+    )
+    if cursor.rowcount == 0:
+        return None
+    conn.commit()
+    return get_invoice_by_id(conn, invoice_id)

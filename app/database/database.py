@@ -32,6 +32,7 @@ def init_db(db_path: Path | None = None) -> None:
                 gst_amount REAL,
                 total_amount REAL,
                 status TEXT NOT NULL,
+                rejection_reason TEXT,
                 validation_errors TEXT NOT NULL DEFAULT '[]',
                 file_path TEXT,
                 created_at TEXT NOT NULL,
@@ -47,15 +48,54 @@ def init_db(db_path: Path | None = None) -> None:
                 item_amount REAL,
                 FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS conversations (
+                conversation_id TEXT PRIMARY KEY,
+                last_context_json TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS conversation_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                tool_calls_json TEXT,
+                tool_results_json TEXT,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_conv_messages_conv_id
+                ON conversation_messages(conversation_id, id);
+
+            CREATE TABLE IF NOT EXISTS pending_confirmations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                invoice_id INTEGER NOT NULL,
+                reason TEXT,
+                status TEXT NOT NULL DEFAULT 'pending',
+                expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE,
+                FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_pending_conf_conv_status
+                ON pending_confirmations(conversation_id, status);
             """
         )
-        # Safe schema migration for existing DBs created before file_path was added
+        # Safe schema migration for existing DBs
         cols = {
             row["name"]
             for row in conn.execute("PRAGMA table_info(invoices)").fetchall()
         }
         if "file_path" not in cols:
             conn.execute("ALTER TABLE invoices ADD COLUMN file_path TEXT")
+        if "rejection_reason" not in cols:
+            conn.execute("ALTER TABLE invoices ADD COLUMN rejection_reason TEXT")
         conn.commit()
     finally:
         conn.close()

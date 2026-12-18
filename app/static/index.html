@@ -47,6 +47,18 @@
             Connecting...
           </span>
 
+          <button
+            id="open-chat-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-[#20C9C3]/60 bg-[#20C9C3]/20 px-3 py-1.5 text-xs font-bold text-white hover:bg-[#20C9C3]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20C9C3] transition cursor-pointer"
+          >
+            <svg class="h-4 w-4 text-[#20C9C3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+            AI Assistant
+            <span id="chat-pending-dot" class="hidden h-2 w-2 rounded-full bg-[#dfaf34]"></span>
+          </button>
+
           <a
             href="/docs"
             target="_blank"
@@ -243,6 +255,9 @@
                 <button data-filter="review" id="tab-review" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-[#004d4d] cursor-pointer">
                   Needs Review (0)
                 </button>
+                <button data-filter="rejected" id="tab-rejected" class="filter-tab rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-[#004d4d] cursor-pointer">
+                  Rejected (0)
+                </button>
               </div>
 
               <div class="flex items-center gap-2">
@@ -369,6 +384,117 @@
       </div>
     </div>
 
+    <!-- AI Assistant Slide-Over Drawer (Version 2) -->
+    <div id="assistant-backdrop" class="fixed inset-0 z-40 hidden bg-[#002929]/45 backdrop-blur-[1px]"></div>
+    <aside
+      id="assistant-drawer"
+      aria-label="AI Invoice Assistant"
+      class="fixed inset-y-0 right-0 z-40 flex w-full max-w-md translate-x-full flex-col border-l border-[#dce6e6] bg-[#faf7f2] shadow-2xl transition-transform duration-200"
+    >
+      <!-- Drawer Header -->
+      <div class="flex items-center justify-between border-b border-[#003b3b] bg-[#004d4d] px-4 py-3 text-white shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#20C9C3] text-[#003838] shrink-0">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold truncate">AI Invoice Assistant</h2>
+            <p class="text-[11px] text-[#a8e6e3] truncate">Gemini Function Calling · Verified SQLite Tools</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="new-chat-btn"
+            type="button"
+            title="Start a new conversation"
+            class="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
+          >
+            New Chat
+          </button>
+          <button
+            id="close-chat-btn"
+            type="button"
+            aria-label="Close AI Assistant"
+            class="rounded-lg p-1 text-[#b8f3f0] hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Starter Prompts -->
+      <div class="border-b border-[#e6dfd3] bg-white px-3.5 py-2.5 shrink-0">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Quick Queries</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="chat-quick-btn rounded-full border border-[#d6cfc2] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-medium text-[#004d4d] hover:border-[#20C9C3] hover:bg-[#e7f8f7] cursor-pointer">
+            Which invoices need review?
+          </button>
+          <button type="button" class="chat-quick-btn rounded-full border border-[#d6cfc2] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-medium text-[#004d4d] hover:border-[#20C9C3] hover:bg-[#e7f8f7] cursor-pointer">
+            What is the total GST amount?
+          </button>
+          <button type="button" class="chat-quick-btn rounded-full border border-[#d6cfc2] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-medium text-[#004d4d] hover:border-[#20C9C3] hover:bg-[#e7f8f7] cursor-pointer">
+            Stationery spend in November 2026?
+          </button>
+          <button type="button" class="chat-quick-btn rounded-full border border-[#d6cfc2] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-medium text-[#004d4d] hover:border-[#20C9C3] hover:bg-[#e7f8f7] cursor-pointer">
+            Show highest-value invoice
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages List -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+
+      <!-- Pending Confirmation Banner -->
+      <div id="chat-confirm-bar" class="hidden border-t border-[#dfaf34]/60 bg-[#fdf8e8] px-4 py-3 space-y-2 shrink-0">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-[#9a7108]">Confirmation Required</p>
+            <p id="chat-confirm-summary" class="mt-0.5 text-xs font-medium text-slate-800"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="chat-confirm-yes-btn"
+            type="button"
+            class="flex-1 rounded-xl bg-[#004d4d] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#006666] cursor-pointer"
+          >
+            Yes, Confirm
+          </button>
+          <button
+            id="chat-confirm-no-btn"
+            type="button"
+            class="flex-1 rounded-xl border border-[#B94E2F]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#B94E2F] hover:bg-[#B94E2F]/10 cursor-pointer"
+          >
+            No, Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Input Form -->
+      <form id="chat-form" class="border-t border-[#e6dfd3] bg-white p-3 shrink-0">
+        <div class="flex items-center gap-2">
+          <input
+            id="chat-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Ask about invoices, totals, or approve/reject..."
+            class="flex-1 rounded-xl border border-[#d6cfc2] bg-[#faf7f2] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#20C9C3] focus:bg-white focus:outline-none"
+          />
+          <button
+            id="chat-send-btn"
+            type="submit"
+            class="rounded-xl bg-[#cc5500] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#B94E2F] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition"
+          >
+            Send
+          </button>
+        </div>
+      </form>
+    </aside>
+
     <!-- Non-blocking Toast Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
@@ -390,6 +516,9 @@
         editItems: [],
         pendingDeleteId: null,
         isLoading: true,
+        chatConversationId: null,
+        chatPendingConfirmation: null,
+        chatSending: false,
       };
 
       const dropzone = document.getElementById('dropzone');
@@ -642,6 +771,16 @@
           .join('');
       }
 
+      function getStatusPillHtml(status) {
+        if (status === 'Approved') {
+          return '<span class="inline-flex rounded-full border border-[#20C9C3]/40 bg-[#20C9C3]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#004d4d]">Approved</span>';
+        }
+        if (status === 'Rejected') {
+          return '<span class="inline-flex rounded-full border border-[#B94E2F]/40 bg-[#B94E2F]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#B94E2F]">Rejected</span>';
+        }
+        return '<span class="inline-flex rounded-full border border-[#dfaf34]/50 bg-[#dfaf34]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#7a5800]">Needs Review</span>';
+      }
+
       async function loadInvoices() {
         state.isLoading = true;
         renderSkeletonRows();
@@ -652,12 +791,16 @@
           document.getElementById('connection-banner').classList.add('hidden');
           updateStatsAndAnalytics(state.allInvoices);
 
-          let endpoint = '/invoices';
-          if (state.activeFilter === 'approved') endpoint = '/invoices/approved';
-          if (state.activeFilter === 'review') endpoint = '/invoices/review';
+          if (state.activeFilter === 'rejected') {
+            state.filteredInvoices = state.allInvoices.filter((i) => i.status === 'Rejected');
+          } else {
+            let endpoint = '/invoices';
+            if (state.activeFilter === 'approved') endpoint = '/invoices/approved';
+            if (state.activeFilter === 'review') endpoint = '/invoices/review';
 
-          const filteredRes = state.activeFilter === 'all' ? null : await fetch(endpoint);
-          state.filteredInvoices = filteredRes ? await filteredRes.json() : state.allInvoices;
+            const filteredRes = state.activeFilter === 'all' ? null : await fetch(endpoint);
+            state.filteredInvoices = filteredRes ? await filteredRes.json() : state.allInvoices;
+          }
           state.page = 1;
           renderTable();
         } catch {
@@ -672,6 +815,7 @@
         const total = all.length;
         const approved = all.filter((i) => i.status === 'Approved');
         const review = all.filter((i) => i.status === 'Needs Review');
+        const rejected = all.filter((i) => i.status === 'Rejected');
         const approvedSum = approved.reduce((acc, i) => acc + (Number(i.total_amount) || 0), 0);
 
         document.getElementById('stat-total').textContent = total;
@@ -682,6 +826,7 @@
         document.getElementById('tab-all').textContent = `All (${total})`;
         document.getElementById('tab-approved').textContent = `Approved (${approved.length})`;
         document.getElementById('tab-review').textContent = `Needs Review (${review.length})`;
+        document.getElementById('tab-rejected').textContent = `Rejected (${rejected.length})`;
 
         const approvedPct = total ? Math.round((approved.length / total) * 100) : 0;
         const reviewPct = total ? 100 - approvedPct : 0;
@@ -772,10 +917,7 @@
 
         tbody.innerHTML = pageRows
           .map((inv) => {
-            const isApproved = inv.status === 'Approved';
-            const statusPill = isApproved
-              ? '<span class="inline-flex rounded-full border border-[#20C9C3]/40 bg-[#20C9C3]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#004d4d]">Approved</span>'
-              : '<span class="inline-flex rounded-full border border-[#dfaf34]/50 bg-[#dfaf34]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#7a5800]">Needs Review</span>';
+            const statusPill = getStatusPillHtml(inv.status);
 
             return `<tr class="hover:bg-[#f6fbfb] transition">
               <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(inv.vendor_name || '—')}</td>
@@ -874,19 +1016,23 @@
 
         document.getElementById('modal-title').textContent = `${inv.vendor_name || 'Unknown Vendor'} — ${inv.invoice_number || 'No Invoice #'}`;
         document.getElementById('modal-subtitle').textContent = `Stored ID #${inv.id} · Created ${(inv.created_at || '').slice(0, 19).replace('T', ' ')}`;
-        document.getElementById('modal-status-badge').innerHTML =
-          inv.status === 'Approved'
-            ? '<span class="rounded-full border border-[#20C9C3]/40 bg-[#20C9C3]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#004d4d]">Approved</span>'
-            : '<span class="rounded-full border border-[#dfaf34]/50 bg-[#dfaf34]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#7a5800]">Needs Review</span>';
+        document.getElementById('modal-status-badge').innerHTML = getStatusPillHtml(inv.status);
 
         toggleEditBtn.textContent = state.editMode ? 'Cancel Edit' : 'Edit & Re-Validate';
 
+        const rejectionBox = inv.status === 'Rejected'
+          ? `<div class="rounded-xl border border-[#B94E2F]/40 bg-[#B94E2F]/10 p-3 text-[#7c2d17]">
+              <p class="font-bold">Invoice Rejected</p>
+              ${inv.rejection_reason ? `<p class="mt-0.5">Reason: ${escapeHtml(inv.rejection_reason)}</p>` : ''}
+            </div>`
+          : '';
+
         const errorsBox = (inv.validation_errors || []).length
-          ? `<div class="rounded-xl border border-[#dfaf34]/60 bg-[#fdf8e8] p-3.5">
+          ? `${rejectionBox}<div class="rounded-xl border border-[#dfaf34]/60 bg-[#fdf8e8] p-3.5">
               <p class="font-bold text-[#7a5800] mb-1">Validation Issues (${inv.validation_errors.length})</p>
               <ul class="list-disc pl-4 space-y-1 text-[#7a5800]">${inv.validation_errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>
             </div>`
-          : `<div class="rounded-xl border border-[#20C9C3]/50 bg-[#e7f8f7] p-3 text-[#004d4d] font-semibold">All deterministic validation checks passed.</div>`;
+          : `${rejectionBox}<div class="rounded-xl border border-[#20C9C3]/50 bg-[#e7f8f7] p-3 text-[#004d4d] font-semibold">All deterministic validation checks passed.</div>`;
 
         const modalBody = document.getElementById('modal-body');
 
@@ -1147,8 +1293,245 @@
         loadInvoices();
       });
 
+      // ---- Version 2 AI Assistant Drawer Logic ----
+      const assistantDrawer = document.getElementById('assistant-drawer');
+      const assistantBackdrop = document.getElementById('assistant-backdrop');
+      const chatMessagesEl = document.getElementById('chat-messages');
+      const chatInput = document.getElementById('chat-input');
+      const chatSendBtn = document.getElementById('chat-send-btn');
+      const chatConfirmBar = document.getElementById('chat-confirm-bar');
+      const chatConfirmSummary = document.getElementById('chat-confirm-summary');
+      const chatPendingDot = document.getElementById('chat-pending-dot');
+
+      function getOrCreateConversationId() {
+        const key = 'ai_invoice_reader_conv_id';
+        let id = localStorage.getItem(key);
+        if (!id) {
+          id = 'conv_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+          localStorage.setItem(key, id);
+        }
+        return id;
+      }
+
+      function resetConversationId() {
+        const id = 'conv_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        localStorage.setItem('ai_invoice_reader_conv_id', id);
+        state.chatConversationId = id;
+        state.chatPendingConfirmation = null;
+        renderPendingConfirmationBar();
+        renderChatWelcome();
+      }
+
+      function openAssistantDrawer() {
+        assistantBackdrop.classList.remove('hidden');
+        assistantDrawer.classList.remove('translate-x-full');
+        setTimeout(() => chatInput.focus(), 150);
+      }
+
+      function closeAssistantDrawer() {
+        assistantBackdrop.classList.add('hidden');
+        assistantDrawer.classList.add('translate-x-full');
+      }
+
+      function formatAssistantText(text) {
+        return escapeHtml(text)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>');
+      }
+
+      function renderChatWelcome() {
+        chatMessagesEl.innerHTML = `
+          <div class="rounded-2xl border border-[#dce6e6] bg-white p-3.5 shadow-2xs text-slate-700 space-y-1.5">
+            <p class="font-bold text-[#004d4d]">Hello! I'm your AI Invoice Assistant.</p>
+            <p>Ask me about spending totals, GST amounts, vendor invoices, or items needing review. Any approval or rejection will always ask for your explicit confirmation first.</p>
+          </div>`;
+      }
+
+      function appendChatBubble(role, text, options = {}) {
+        const { referencedIds = [], toolsUsed = [] } = options;
+        const wrapper = document.createElement('div');
+        wrapper.className = role === 'user' ? 'flex justify-end' : 'flex flex-col items-start space-y-1';
+
+        if (role === 'user') {
+          wrapper.innerHTML = `<div class="max-w-[85%] rounded-2xl rounded-br-sm bg-[#004d4d] px-3.5 py-2.5 text-white shadow-2xs leading-relaxed">${escapeHtml(text)}</div>`;
+        } else {
+          const refChips = referencedIds.length
+            ? `<div class="mt-2 flex flex-wrap gap-1.5 pt-1.5 border-t border-[#f1ece4]">
+                ${referencedIds
+                  .slice(0, 8)
+                  .map(
+                    (id) =>
+                      `<button type="button" onclick="openDetail(${Number(id)})" class="rounded-lg border border-[#20C9C3]/50 bg-[#e7f8f7] px-2 py-0.5 text-[11px] font-semibold text-[#004d4d] hover:bg-[#d3f3f1] cursor-pointer">Invoice #${Number(id)}</button>`
+                  )
+                  .join('')}
+              </div>`
+            : '';
+          const toolsNote = toolsUsed.length
+            ? `<p class="mt-1.5 text-[10px] text-slate-400">Tools: ${escapeHtml([...new Set(toolsUsed)].join(', '))}</p>`
+            : '';
+          wrapper.innerHTML = `
+            <div class="max-w-[92%] rounded-2xl rounded-bl-sm border border-[#e6dfd3] bg-white px-3.5 py-2.5 text-slate-800 shadow-2xs leading-relaxed">
+              <div>${formatAssistantText(text)}</div>
+              ${refChips}
+              ${toolsNote}
+            </div>`;
+        }
+        chatMessagesEl.appendChild(wrapper);
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      }
+
+      function renderPendingConfirmationBar() {
+        const pending = state.chatPendingConfirmation;
+        if (!pending) {
+          chatConfirmBar.classList.add('hidden');
+          chatPendingDot.classList.add('hidden');
+          return;
+        }
+        const verb = pending.action === 'approve_invoice' ? 'Approve' : 'Reject';
+        const invLabel = pending.invoice_number ? `${pending.invoice_number} (#${pending.invoice_id})` : `Invoice #${pending.invoice_id}`;
+        const vendorPart = pending.vendor_name ? ` · ${pending.vendor_name}` : '';
+        const amtPart = pending.total_amount != null ? ` · ${formatMoney(pending.total_amount)}` : '';
+        const reasonPart = pending.reason ? ` · Reason: "${pending.reason}"` : '';
+        chatConfirmSummary.textContent = `${verb} ${invLabel}${vendorPart}${amtPart}${reasonPart}`;
+        chatConfirmBar.classList.remove('hidden');
+        chatPendingDot.classList.remove('hidden');
+      }
+
+      async function loadChatHistory() {
+        state.chatConversationId = getOrCreateConversationId();
+        try {
+          const res = await fetch(`/chat/history/${encodeURIComponent(state.chatConversationId)}`);
+          if (!res.ok) {
+            renderChatWelcome();
+            return;
+          }
+          const data = await res.json();
+          state.chatPendingConfirmation = data.pending_confirmation || null;
+          renderPendingConfirmationBar();
+          if (!data.messages || data.messages.length === 0) {
+            renderChatWelcome();
+            return;
+          }
+          chatMessagesEl.innerHTML = '';
+          for (const msg of data.messages) {
+            const toolsUsed = (msg.tool_calls || []).map((tc) => tc.name).filter(Boolean);
+            let refIds = [];
+            for (const tr of msg.tool_results || []) {
+              const ids = tr?.result?.referenced_invoice_ids;
+              if (Array.isArray(ids) && ids.length) refIds = ids;
+            }
+            appendChatBubble(msg.role === 'user' ? 'user' : 'assistant', msg.content, {
+              referencedIds: refIds,
+              toolsUsed,
+            });
+          }
+        } catch {
+          renderChatWelcome();
+        }
+      }
+
+      async function sendChatMessage(messageText) {
+        const text = (messageText || '').trim();
+        if (!text || state.chatSending) return;
+        if (!state.chatConversationId) state.chatConversationId = getOrCreateConversationId();
+
+        state.chatSending = true;
+        chatSendBtn.disabled = true;
+        chatInput.disabled = true;
+        appendChatBubble('user', text);
+        chatInput.value = '';
+
+        const typingEl = document.createElement('div');
+        typingEl.id = 'chat-typing-indicator';
+        typingEl.className = 'text-[11px] italic text-slate-400 px-1';
+        typingEl.textContent = 'Assistant is querying tools...';
+        chatMessagesEl.appendChild(typingEl);
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+        try {
+          const res = await fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              conversation_id: state.chatConversationId,
+              message: text,
+            }),
+          });
+          const data = await res.json();
+          typingEl.remove();
+
+          if (!res.ok) {
+            appendChatBubble('assistant', data.detail || 'Assistant request failed.');
+            showToast(data.detail || 'Assistant error', 'error');
+            return;
+          }
+
+          state.chatPendingConfirmation = data.requires_confirmation ? data.pending_confirmation : null;
+          renderPendingConfirmationBar();
+          appendChatBubble('assistant', data.response, {
+            referencedIds: data.referenced_invoice_ids || [],
+            toolsUsed: data.tools_used || [],
+          });
+
+          // If a write action executed, refresh the dashboard KPIs and table live
+          const mutated = (data.tools_used || []).some(
+            (t) => t === 'approve_invoice' || t === 'reject_invoice'
+          ) && !data.requires_confirmation;
+          if (mutated) {
+            loadInvoices();
+            showToast('Invoice status updated via AI Assistant.', 'success');
+          }
+        } catch {
+          typingEl.remove();
+          appendChatBubble('assistant', 'Network error while reaching /chat endpoint.');
+        } finally {
+          state.chatSending = false;
+          chatSendBtn.disabled = false;
+          chatInput.disabled = false;
+          chatInput.focus();
+        }
+      }
+
+      document.getElementById('open-chat-btn').addEventListener('click', openAssistantDrawer);
+      document.getElementById('close-chat-btn').addEventListener('click', closeAssistantDrawer);
+      assistantBackdrop.addEventListener('click', closeAssistantDrawer);
+      document.getElementById('new-chat-btn').addEventListener('click', () => {
+        resetConversationId();
+        showToast('Started a new AI Assistant conversation.', 'info');
+      });
+
+      document.querySelectorAll('.chat-quick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => sendChatMessage(btn.textContent.trim()));
+      });
+
+      document.getElementById('chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendChatMessage(chatInput.value);
+      });
+
+      document.getElementById('chat-confirm-yes-btn').addEventListener('click', () => {
+        sendChatMessage('Yes');
+      });
+      document.getElementById('chat-confirm-no-btn').addEventListener('click', async () => {
+        if (!state.chatConversationId || state.chatSending) return;
+        try {
+          const res = await fetch('/chat/cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversation_id: state.chatConversationId }),
+          });
+          const data = await res.json();
+          state.chatPendingConfirmation = null;
+          renderPendingConfirmationBar();
+          appendChatBubble('assistant', data.message || 'Pending action cancelled.');
+        } catch {
+          sendChatMessage('No');
+        }
+      });
+
       loadHealth();
       loadInvoices();
+      loadChatHistory();
     </script>
   </body>
 </html>

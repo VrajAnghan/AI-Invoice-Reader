@@ -65,7 +65,8 @@ class NormalizedInvoice(BaseModel):
 class ValidationResult(BaseModel):
     """Outcome of the deterministic Python validation engine."""
 
-    status: Literal["Approved", "Needs Review"]
+    status: Literal["Approved", "Needs Review", "Rejected"]
+    rejection_reason: Optional[str] = None
     validation_errors: List[str] = Field(default_factory=list)
     is_duplicate: bool = False
     gstin_structurally_valid: Optional[bool] = None
@@ -82,7 +83,8 @@ class UploadProcessResponse(BaseModel):
     is_duplicate: bool = False
     filename: str
     mime_type: str
-    status: Literal["Approved", "Needs Review"]
+    status: Literal["Approved", "Needs Review", "Rejected"]
+    rejection_reason: Optional[str] = None
     validation_errors: List[str] = Field(default_factory=list)
     invoice: NormalizedInvoice
 
@@ -135,7 +137,8 @@ class InvoiceRecord(BaseModel):
     subtotal: Optional[float] = None
     gst_amount: Optional[float] = None
     total_amount: Optional[float] = None
-    status: Literal["Approved", "Needs Review"]
+    status: Literal["Approved", "Needs Review", "Rejected"]
+    rejection_reason: Optional[str] = None
     validation_errors: List[str] = Field(default_factory=list)
     file_path: Optional[str] = None
     has_file: bool = False

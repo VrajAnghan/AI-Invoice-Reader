@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "AI Invoice Reader"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "2.0.0"
 
     GEMINI_API_KEY: str = Field(default="")
     GEMINI_MODEL: str = Field(default="gemini-3.5-flash-lite")
@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     UPLOAD_DIR: Path = Field(default=BASE_DIR / "uploads")
     MAX_FILE_SIZE_MB: int = Field(default=15, ge=1, le=50)
     ALLOWED_EXTENSIONS: tuple[str, ...] = (".pdf", ".jpg", ".jpeg", ".png")
+
+    CONFIRMATION_TTL_SECONDS: int = Field(default=300, ge=30, le=3600)
+    CHAT_HISTORY_LIMIT: int = Field(default=20, ge=4, le=100)
 
     @property
     def max_file_size_bytes(self) -> int:
