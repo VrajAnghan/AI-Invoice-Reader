@@ -1333,10 +1333,68 @@
         assistantDrawer.classList.add('translate-x-full');
       }
 
+      function formatInlineMarkdown(escapedLine) {
+        return escapedLine
+          .replace(/`([^`]+)`/g, '<code class="rounded bg-[#f1ece4] px-1 py-0.5 font-mono text-[11px] text-[#004d4d]">$1</code>')
+          .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
+          .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em class="italic text-slate-600">$2</em>');
+      }
+
       function formatAssistantText(text) {
-        return escapeHtml(text)
-          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\n/g, '<br>');
+        const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+        const out = [];
+        let listType = null; // 'ul' | 'ol'
+
+        const closeList = () => {
+          if (listType) {
+            out.push(listType === 'ul' ? '</ul>' : '</ol>');
+            listType = null;
+          }
+        };
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) {
+            closeList();
+            continue;
+          }
+
+          const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+          if (headingMatch) {
+            closeList();
+            const content = formatInlineMarkdown(escapeHtml(headingMatch[2]));
+            out.push(`<h4 class="mt-2.5 mb-1 text-xs font-bold text-[#004d4d] first:mt-0">${content}</h4>`);
+            continue;
+          }
+
+          const ulMatch = line.match(/^[-*]\s+(.+)$/);
+          if (ulMatch) {
+            if (listType !== 'ul') {
+              closeList();
+              out.push('<ul class="my-1 list-disc pl-4 space-y-1">');
+              listType = 'ul';
+            }
+            out.push(`<li>${formatInlineMarkdown(escapeHtml(ulMatch[1]))}</li>`);
+            continue;
+          }
+
+          const olMatch = line.match(/^\d+\.\s+(.+)$/);
+          if (olMatch) {
+            if (listType !== 'ol') {
+              closeList();
+              out.push('<ol class="my-1 list-decimal pl-4 space-y-1">');
+              listType = 'ol';
+            }
+            out.push(`<li>${formatInlineMarkdown(escapeHtml(olMatch[1]))}</li>`);
+            continue;
+          }
+
+          closeList();
+          out.push(`<p class="my-1">${formatInlineMarkdown(escapeHtml(line))}</p>`);
+        }
+
+        closeList();
+        return out.join('');
       }
 
       function renderChatWelcome() {
